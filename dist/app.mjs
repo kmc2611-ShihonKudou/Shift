@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const {busy, canRequest, end, request, respond, start, status} = shiftRelayModel;
+const {busy, canRequest, end, request, respond, start, status, MESSAGE_LIMIT} = shiftRelayModel;
 
 const app = document.querySelector('#app');
 const identity = document.querySelector('#identity');
@@ -27,6 +27,13 @@ let db = read();
 let user = null;
 let page = 'home';
 let selected = '';
+let draft = '';
+let preset = '';
+const presets = [
+  '急なお休みです。入れる方がいたらお願いします',
+  'もし都合が合えばお願いします',
+  '急でごめんなさい。よろしくお願いします'
+];
 let noticeTimer;
 let displayedState;
 
@@ -81,17 +88,23 @@ const headings = {
   unresolved:['search', 'まだ代わりが見つかっていません']
 };
 
+function requestMessage(item) {
+  if (!item.message) return '';
+  return '<div class="request-note"><p class="note-sender">' + name(item.absent) +
+    'さんから</p><p class="note-text">' + esc(item.message) + '</p></div>';
+}
+
 function absenceCard(item, now, admin = false) {
   const shift = shiftOf(item);
   const state = status(item, shift, now);
   const [asset, label] = headings[state];
-  const answers = {yes:'入れる', no:'難しい', closed:'受付終了', pending:state === 'searching' ? '未回答' : '受付終了'};
+  const answers = {yes:'入れる', no:'今回は難しい', closed:'受付終了', pending:state === 'searching' ? '未回答' : '受付終了'};
   const list = Object.entries(item.candidates).map(([id, answer]) =>
     '<li>' + name(id) + 'さん · ' + answers[answer] + '</li>').join('');
   return card('お休み連絡', 'send',
     (admin ? '<p>申請者 ' + name(item.absent) + 'さん</p>' : '') + row(asset, label, 'state ' + state) +
     timeRow(shift) + (item.replacement && !admin ? row('work', '代役：' + name(item.replacement) + 'さん') : jobRow(shift)) +
-    (admin ? (item.replacement ? '<p>代役：' + name(item.replacement) + 'さん</p>' : '') +
+    (admin ? requestMessage(item) + (item.replacement ? '<p>代役：' + name(item.replacement) + 'さん</p>' : '') +
       '<h3>交代依頼を送ったスタッフ</h3>' + (list ? '<ul>' + list + '</ul>' : empty('候補者がいません')) : ''), 'absence-card');
 }
 
@@ -139,8 +152,16 @@ function draw() {
   }
   if (page === 'confirm' && selection) {
     app.innerHTML = '<div class="flow"><h1 tabindex="-1">このシフトの休みを連絡しますか？</h1>' +
-      card('対象のシフト', 'calendar', details(selection)) + '<form id="absence-form" class="actions">' +
-      '<button>送信する</button>' + button('absence', '戻る') + '</form></div>';
+      card('対象のシフト', 'calendar', details(selection)) + '<form id="absence-form" class="absence-form stack">' +
+      '<label for="request-message">ひとこと添える（任意）</label>' +
+      '<select id="message-preset" aria-label="定型文">' +
+      ['ひとことなし', ...presets].map((label, index) => {
+        const value = index ? String(index - 1) : '';
+        return '<option value="' + value + '"' + (preset === value ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('') + '</select>' +
+      '<textarea id="request-message" name="message" rows="2" maxlength="' + MESSAGE_LIMIT + '">' +
+      esc(draft) + '</textarea>' +
+      '<div class="actions"><button>送信する</button>' + button('absence', '戻る') + '</div></form></div>';
     return;
   }
   if (page === 'confirm') {
@@ -168,10 +189,11 @@ function draw() {
     pending.map(item => {
       const shift = shiftOf(item);
       const conflict = busy(db, user.id, shift);
-      return card('代わりのお願い', 'relay', details(shift) +
+      return card('代わりのお願い', 'relay', details(shift) + requestMessage(item) +
+        (Object.keys(item.candidates).length > 1 ? empty('ほかのスタッフにも確認しています') : '') +
         (conflict ? empty('同じ時間帯に別のシフトがあります。') : '') +
         '<div class="answers">' + (conflict ? '' : button('yes', '入れる', item.id, 'yes')) +
-        button('no', '難しい', item.id, 'no') + '</div>', 'replacement-card');
+        button('no', '今回は難しい', item.id, 'no') + '</div>', 'replacement-card');
     }).join('') + '</div>';
 }
 
@@ -189,6 +211,7 @@ function navigate() {
 
 switchButton.addEventListener('click', () => {
   user = null;
+  draft = preset = '';
   page = 'home';
   selected = '';
   flash('');
@@ -205,7 +228,7 @@ app.addEventListener('click', async event => {
     try {
       await save(data => respond(data, who, value, action));
       navigate();
-      flash(action === 'yes' ? '交代が確定しました。' : '回答を送りました。');
+      flash(action === 'yes' ? 'ありがとうございます。交代を確定しました。' : '回答ありがとうございます。');
     } catch (error) {
       db = read();
       navigate();
@@ -213,11 +236,23 @@ app.addEventListener('click', async event => {
     }
     return;
   }
+  if (action === 'home' || (action === 'absence' && page === 'home')) draft = preset = '';
   if (action === 'person' || action === 'admin') user = {type:action,id:value};
   page = ({absence:'choose', choose:'confirm', details:'details'})[action] ?? 'home';
   selected = value;
   flash('');
   navigate();
+});
+
+app.addEventListener('change', event => {
+  if (event.target.id !== 'message-preset') return;
+  preset = event.target.value;
+  draft = preset === '' ? '' : presets[Number(preset)];
+  document.querySelector('#request-message').value = draft;
+});
+
+app.addEventListener('input', event => {
+  if (event.target.id === 'request-message') draft = event.target.value;
 });
 
 app.addEventListener('submit', async event => {
@@ -230,10 +265,11 @@ app.addEventListener('submit', async event => {
     if (form.id === 'absence-form') {
       const {id: who} = user;
       const shift = selected;
-      await save(db => request(db, who, shift));
+      await save(db => request(db, who, shift, {message: data.message}));
       if (user?.id === who && page === 'confirm' && selected === shift) {
         page = 'home';
         selected = '';
+        draft = preset = '';
       }
       navigate();
       flash('休み連絡を送信しました。');
@@ -267,7 +303,15 @@ app.addEventListener('submit', async event => {
 
 function refresh() {
   const drafts = [...app.querySelectorAll('.fields')].map(form => [form.id, [...new FormData(form)]]);
+  const active = document.activeElement;
+  const editingMessage = active?.id === 'request-message';
+  const selection = editingMessage ? [active.selectionStart, active.selectionEnd] : null;
   draw();
+  if (editingMessage || active?.id === 'message-preset') {
+    const replacement = document.getElementById(active.id);
+    replacement?.focus({preventScroll: true});
+    if (selection) replacement?.setSelectionRange(...selection);
+  }
   for (const [id, fields] of drafts) {
     const form = document.getElementById(id);
     if (!form) continue;

@@ -1,5 +1,6 @@
 const shiftRelayModel = (() => {
 'use strict';
+const MESSAGE_LIMIT = 120;
 const start = shift => new Date(shift.date + 'T' + shift.start).getTime();
 
 function end(shift) {
@@ -19,14 +20,17 @@ function canRequest(db, who, shift, now = Date.now()) {
     !db.requests.some(request => request.shift === shift.id && !request.replacement);
 }
 
-function request(db, who, shiftId, now = Date.now()) {
+function request(db, who, shiftId, {message = '', now = Date.now()} = {}) {
   const shift = db.shifts.find(item => item.id === shiftId);
   if (!canRequest(db, who, shift, now)) throw Error('このシフトの休み連絡は送信できません。');
+
+  const note = message.trim();
+  if (note.length > MESSAGE_LIMIT) throw Error('ひとことは120文字以内で入力してください。');
 
   const candidates = Object.fromEntries(db.people
     .filter(person => person.id !== who && !busy(db, person.id, shift))
     .map(person => [person.id, 'pending']));
-  db.requests.unshift({id:crypto.randomUUID(), shift:shiftId, absent:who, candidates, created:now, replacement:null});
+  db.requests.unshift({id:crypto.randomUUID(), shift:shiftId, absent:who, candidates, created:now, replacement:null, ...(note ? {message:note} : {})});
 }
 
 function status(request, shift, now = Date.now()) {
@@ -55,5 +59,5 @@ function respond(db, who, id, answer, now = Date.now()) {
   }
 }
 
-return {busy, canRequest, end, request, respond, start, status};
+return {busy, canRequest, end, request, respond, start, status, MESSAGE_LIMIT};
 })();
