@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="near_me">
+<mask id="mask0_0_32" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
+<rect id="Bounding box" width="40" height="40" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_0_32)">
+<path id="near_me_2" d="M21.8054 35L17.0554 22.9446L5 18.1946V16.2221L35 5L23.7779 35H21.8054ZM22.6667 29.7779L30.25 9.75L10.25 17.3333L19.1946 20.8054L22.6667 29.7779Z" fill="white"/>
+</g>
+</g>
+</svg>

@@ -1,36 +1,59 @@
-export const WAIT_MS = 5 * 60 * 1000;
-export const start = s => new Date(s.date + 'T' + s.start).getTime();
-export const end = s => new Date(s.date + 'T' + s.end).getTime() + (s.end < s.start ? 86400000 : 0);
-export const overlaps = (a,b) => start(a) < end(b) && start(b) < end(a);
-export function busy(db, person, shift) {
-  return db.shifts.some(s => s.id !== shift.id && s.staff === person && overlaps(s,shift));
+const shiftRelayModel = (() => {
+'use strict';
+const start = shift => new Date(shift.date + 'T' + shift.start).getTime();
+
+function end(shift) {
+  const date = new Date(shift.date + 'T' + shift.end);
+  if (shift.end < shift.start) date.setDate(date.getDate() + 1);
+  return date.getTime();
 }
-export function request(db, who, shiftId, now = Date.now()) {
-  const shift = db.shifts.find(s => s.id === shiftId);
-  if (!shift || shift.staff !== who || end(shift) <= now || db.requests.some(r => r.shift === shiftId && !r.replacement)) {
-    throw Error('このシフトの欠勤申請は送信できません。');
-  }
-  const candidates = {};
-  for (const person of db.people) {
-    if (person.id !== who && !busy(db, person.id, shift)) candidates[person.id] = 'pending';
-  }
+
+const overlaps = (a, b) => start(a) < end(b) && start(b) < end(a);
+
+function busy(db, person, shift) {
+  return db.shifts.some(other => other.id !== shift.id && other.staff === person && overlaps(other, shift));
+}
+
+function canRequest(db, who, shift, now = Date.now()) {
+  return shift?.staff === who && start(shift) > now &&
+    !db.requests.some(request => request.shift === shift.id && !request.replacement);
+}
+
+function request(db, who, shiftId, now = Date.now()) {
+  const shift = db.shifts.find(item => item.id === shiftId);
+  if (!canRequest(db, who, shift, now)) throw Error('このシフトの休み連絡は送信できません。');
+
+  const candidates = Object.fromEntries(db.people
+    .filter(person => person.id !== who && !busy(db, person.id, shift))
+    .map(person => [person.id, 'pending']));
   db.requests.unshift({id:crypto.randomUUID(), shift:shiftId, absent:who, candidates, created:now, replacement:null});
 }
-export function respond(db, who, id, answer, now = Date.now()) {
-  const r = db.requests.find(r => r.id === id);
-  const shift = db.shifts.find(s => s.id === r?.shift);
-  if (!r || r.replacement || r.candidates[who] !== 'pending' || now >= end(shift)) {
+
+function status(request, shift, now = Date.now()) {
+  if (request.replacement) return 'found';
+  if (now >= end(shift) || !Object.values(request.candidates).includes('pending')) return 'unresolved';
+  return 'searching';
+}
+
+function respond(db, who, id, answer, now = Date.now()) {
+  if (answer !== 'yes' && answer !== 'no') throw Error('回答を選択してください。');
+  const request = db.requests.find(item => item.id === id);
+  const shift = db.shifts.find(item => item.id === request?.shift);
+  if (!request || !shift || status(request, shift, now) !== 'searching' ||
+      request.candidates[who] !== 'pending') {
     throw Error('この交代依頼の受付は終了しました。');
   }
   if (answer === 'yes' && busy(db, who, shift)) throw Error('同じ時間帯に別のシフトがあります。');
-  r.candidates[who] = answer;
+
+  request.candidates[who] = answer;
   if (answer === 'yes') {
-    r.replacement = who;
+    request.replacement = who;
     shift.staff = who;
+    for (const id of Object.keys(request.candidates)) {
+      if (request.candidates[id] === 'pending') request.candidates[id] = 'closed';
+    }
   }
 }
-export function status(r, shift, now = Date.now()) {
-  if (r.replacement) return 'filled';
-  if (now >= end(shift) || now - r.created >= WAIT_MS || !Object.values(r.candidates).includes('pending')) return 'unfilled';
-  return 'searching';
-}
+
+return {busy, canRequest, end, request, respond, start, status};
+})();

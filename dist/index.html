@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>シフトリレー</title>
 <link rel="stylesheet" href="style.css">
-<script type="module" src="app.mjs"></script>
+<script defer src="model.mjs"></script>
+<script defer src="app.mjs"></script>
 </head>
 <body>
-<header><div class="bar"><div class="brand"><span aria-hidden="true">↔</span> シフトリレー</div><button id="switch" class="quiet" hidden>利用者を切り替える</button></div></header>
+<header><div class="bar"><div class="brand" id="identity">シフトリレー</div><button id="switch" class="quiet" hidden>利用者を切り替え</button></div></header>
 <main id="app"></main>
 <div id="message" role="status"></div>
 </body>
