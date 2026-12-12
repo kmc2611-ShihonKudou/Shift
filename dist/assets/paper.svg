@@ -1,10 +1,10 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="near_me">
-<mask id="mask0_0_32" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
-<rect id="Bounding box" width="40" height="40" fill="#D9D9D9"/>
+<mask id="mask0_0_35" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36">
+<rect id="Bounding box" width="36" height="36" fill="#D9D9D9"/>
 </mask>
-<g mask="url(#mask0_0_32)">
-<path id="near_me_2" d="M21.8054 35L17.0554 22.9446L5 18.1946V16.2221L35 5L23.7779 35H21.8054ZM22.6667 29.7779L30.25 9.75L10.25 17.3333L19.1946 20.8054L22.6667 29.7779Z" fill="white"/>
+<g mask="url(#mask0_0_35)">
+<path id="near_me_2" d="M19.6249 31.5L15.3499 20.6501L4.5 16.3751V14.5999L31.5 4.5L21.4001 31.5H19.6249ZM20.4 26.8001L27.225 8.775L9.225 15.6L17.2751 18.7249L20.4 26.8001Z" fill="white"/>
 </g>
 </g>
 </svg>

@@ -3,7 +3,6 @@
 const {busy, canRequest, end, request, respond, start, status, MESSAGE_LIMIT} = shiftRelayModel;
 
 const app = document.querySelector('#app');
-const identity = document.querySelector('#identity');
 const switchButton = document.querySelector('#switch');
 const message = document.querySelector('#message');
 const key = 'shift-relay-v1';
@@ -34,7 +33,9 @@ let selected = '';
 let draft = '';
 let resultShift;
 let returnFocus;
-const positions = new Map();
+let list = '';
+let index = 0;
+let choiceIndex = 0;
 let noticeTimer;
 let displayedState;
 
@@ -74,7 +75,10 @@ function dateLabel(shift) {
 }
 
 const row = (asset, label, style = '') => '<span class="row ' + style + '">' + icon(asset) + '<span>' + label + '</span></span>';
-const timeRow = shift => row('clock', esc(dateLabel(shift)), 'time');
+const timeRow = shift => {
+  const label = dateLabel(shift);
+  return row('clock', esc(label), label.length > 18 ? 'time long-date' : 'time');
+};
 const jobRow = shift => shift.job ? row('work', esc(shift.job)) : '';
 const details = shift => timeRow(shift) + jobRow(shift);
 
@@ -99,7 +103,7 @@ function absenceCard(item, now, admin = false) {
   const shift = shiftOf(item);
   const state = status(item, shift, now);
   const [asset, label] = headings[state];
-  const answers = {yes:'代わります', no:'難しいです', closed:'受付終了', pending:state === 'searching' ? '未回答' : '受付終了'};
+  const answers = {yes:'代わります', no:'難しいです', declined:'難しいです', closed:'受付終了', pending:state === 'searching' ? '未回答' : '受付終了'};
   const list = Object.entries(item.candidates).map(([id, answer]) =>
     '<li>' + name(id) + 'さん · ' + answers[answer] + '</li>').join('');
   return card('お休み連絡', 'send',
@@ -138,10 +142,16 @@ function overlay(title, content, closeLabel = '閉じる', back = 'home', asset 
 
 function dialogContent(shifts, eligible, pending) {
   switch (page) {
-    case 'choose':
+    case 'choose': {
+      const size = window.innerHeight < 660 ? 2 : 3;
+      const last = Math.max(0, Math.ceil(eligible.length / size) - 1);
+      choiceIndex = Math.min(choiceIndex, last);
+      const choices = eligible.slice(choiceIndex * size, (choiceIndex + 1) * size);
       return overlay('どのシフトを休みますか？', '<div class="stack">' +
-        (eligible.map(shift => shiftCard(shift, button('choose', '休む', shift.id, 'pill'))).join('') ||
-          empty('休みを連絡できるシフトはありません。')) + '</div>', '戻る');
+        (choices.map(shift => shiftCard(shift, button('choose', '休む', shift.id, 'pill'))).join('') ||
+          empty('休みを連絡できるシフトはありません。')) + '</div>' +
+        (last ? pager(choiceIndex, last, 'choice') : ''), '戻る');
+    }
     case 'confirm': {
       const shift = eligible.find(item => item.id === selected);
       if (!shift) {
@@ -156,9 +166,6 @@ function dialogContent(shifts, eligible, pending) {
         '" aria-describedby="message-help">' + esc(draft) + '</textarea>' +
         '<small id="message-help" class="muted">入力しなくても送信できます</small></form>', '戻る', 'absence');
     }
-    case 'details':
-      return overlay('今後のシフト', '<div class="stack">' +
-        (shifts.map(shift => shiftCard(shift)).join('') || empty('今後のシフトはありません。')) + '</div>');
     case 'read': {
       const item = pending.find(item => item.id === selected);
       if (!item?.message) {
@@ -182,51 +189,50 @@ function dialogContent(shifts, eligible, pending) {
   }
 }
 
-function carousel(group, label, cards) {
-  if (cards.length < 2) return cards.join('');
-  return '<section class="carousel" aria-label="' + label + '">' +
-    '<div class="carousel-track" tabindex="0" data-carousel="' + group + '">' + cards.join('') + '</div>' +
-    '<div class="carousel-controls">' + button('previous', '‹<span class="sr-only">前のカード</span>', group) +
-    '<span class="carousel-count"></span>' + button('next', '›<span class="sr-only">次のカード</span>', group) +
-    '</div></section>';
+function pager(current, last, scope) {
+  const control = (label, target, disabled) =>
+    '<button class="quiet pill" data-action="' + scope + '-page" data-value="' + target + '"' +
+    (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  return '<nav class="pager">' + (scope === 'list' ? button('home', '閉じる', '', 'quiet pill') : '') +
+    control('戻る', current - 1, current === 0) + control('次へ', current + 1, current === last) + '</nav>';
 }
 
-function updateCarousel(track) {
-  const left = track.scrollLeft;
-  const first = track.firstElementChild.offsetLeft;
-  const index = Array.from(track.children).reduce((closest, child, current) =>
-    Math.abs(child.offsetLeft - first - left) < Math.abs(track.children[closest].offsetLeft - first - left) ? current : closest, 0);
-  const controls = track.nextElementSibling;
-  controls.querySelector('.carousel-count').textContent = (index + 1) + ' / ' + track.children.length;
-  controls.querySelector('[data-action="previous"]').disabled = index === 0;
-  controls.querySelector('[data-action="next"]').disabled = index === track.children.length - 1;
-  positions.set(track.dataset.carousel, index);
-}
-
-function restoreCarousels() {
-  for (const track of app.querySelectorAll('.carousel-track')) {
-    const index = Math.min(positions.get(track.dataset.carousel) ?? 0, track.children.length - 1);
-    track.scrollLeft = track.children[index].offsetLeft - track.firstElementChild.offsetLeft;
-    updateCarousel(track);
-  }
-}
-
-function replacementCard(item) {
+function replacementContent(item) {
   const shift = shiftOf(item);
   const conflict = busy(db, user.id, shift);
-  return card('代わりのお願い', 'relay', details(shift) +
-    (conflict ? empty('同じ時間帯に別のシフトがあります。') : '') +
-    '<div class="answers">' + (conflict ? '' : button('yes', '代わります', item.id, 'yes')) +
-    button('no', '難しいです', item.id, 'no') + '</div>' +
-    (item.message ? '<div class="message-footer">' + row('mail', 'メッセージがあります') +
-      button('read', '読む', item.id, 'quiet pill') + '</div>' : ''), 'replacement-card');
+  return details(shift) +
+    '<div class="message-footer">' + (item.message ? row('mail', 'メッセージがあります') +
+      button('read', '読む', item.id, 'quiet pill') : empty('メッセージはありません')) + '</div>' +
+    '<div class="answers">' + button('no', '難しいです', item.id, 'no') +
+    (conflict ? empty('同じ時間帯に別のシフトがあります。') : button('yes', '代わります', item.id, 'yes')) + '</div>';
+}
+
+function dashboard(groups) {
+  if (list) {
+    const {title, asset, items, size, render} = groups[list];
+    const last = Math.max(0, Math.ceil(items.length / size) - 1);
+    index = Math.min(index, last);
+    const cards = items.slice(index * size, (index + 1) * size)
+      .map(item => '<section class="card">' + render(item) + '</section>').join('');
+    return '<div class="list ' + list + '"><h1 class="row" tabindex="-1">' + icon(asset) + title +
+      '一覧</h1><div class="cards">' + (cards || empty(title + 'はありません。')) +
+      '</div>' + pager(index, last, 'list') + '</div>';
+  }
+  return '<h1 class="sr-only" tabindex="-1">' + name(user.id) + 'のホーム</h1>' +
+    button('absence', icon('paper') + '休みを連絡する', '', 'call') +
+    Object.entries(groups).map(([key, {title, asset, items, render}]) =>
+      '<section class="card ' + key + '"><div class="heading"><h2 class="row">' + icon(asset) +
+      (key === 'shifts' ? '次のシフト' : title) + '</h2>' + button('list', '一覧を開く', key, 'quiet pill') +
+      '</div><div class="divider"></div>' + (items.length ? render(items[0]) : empty(title + 'はありません。')) +
+      '</section>').join('');
 }
 
 function draw() {
   const now = Date.now();
   displayedState = timeState(now);
   switchButton.hidden = !user;
-  identity.textContent = user?.type === 'person' ? staffName(user.id) : 'シフトリレー';
+  document.body.classList.toggle('staff', user?.type === 'person');
+  switchButton.title = user ? staffName(user.id) + ' ／ 利用者を切り替え' : '';
   if (!user) {
     app.innerHTML = '<div class="flow"><h1 tabindex="-1">誰として使いますか？</h1><div class="stack">' +
       db.people.map(person => button('person', icon('work') + esc(person.name), person.id, 'quiet choice')).join('') +
@@ -240,19 +246,22 @@ function draw() {
 
   const shifts = sorted().filter(shift => shift.staff === user.id && end(shift) > now);
   const eligible = shifts.filter(shift => canRequest(db, user.id, shift, now));
-  const next = shifts[0];
+
   const sent = db.requests.filter(item => item.absent === user.id);
   const pending = db.requests.filter(item => item.candidates[user.id] === 'pending' &&
     status(item, shiftOf(item), now) === 'searching');
-  app.innerHTML = '<h1 class="sr-only" tabindex="-1">' + name(user.id) + 'のホーム</h1><div class="home-cta">' +
-    button('absence', icon('paper') + '休みを連絡する', '', 'primary call') + '</div><div class="home-grid">' +
-    card('次のシフト', 'calendar', next ? timeRow(next) + '<div class="shift-footer">' + jobRow(next) +
-      button('details', '一覧を開く', '', 'quiet pill') + '</div>' :
-      empty('今後のシフトはありません。'), 'next-card') +
-    carousel('sent', 'お休み連絡', sent.map(item => absenceCard(item, now))) +
-    carousel('pending', '代わりのお願い', pending.map(replacementCard)) + '</div>' +
-    dialogContent(shifts, eligible, pending);
-  restoreCarousels();
+  const groups = {
+    shifts: {title:'今後のシフト', asset:'calendar', items:shifts, size:5, render:details},
+    notices: {title:'お休み連絡', asset:'send', items:sent, size:4, render(item) {
+      const shift = shiftOf(item);
+      const state = status(item, shift, now);
+      const [asset, label] = headings[state];
+      return row(asset, label, 'state ' + state) + details(shift);
+    }},
+    requests: {title:'代わりのお願い', asset:'relay', items:pending, size:2, render:replacementContent}
+  };
+  app.className = list ? 'listing' : 'home';
+  app.innerHTML = dashboard(groups) + dialogContent(shifts, eligible, pending);
   const dialog = app.querySelector('dialog');
   dialog?.showModal();
   dialog?.querySelector('h2').focus({preventScroll:true});
@@ -284,7 +293,8 @@ function navigate() {
 switchButton.addEventListener('click', () => {
   user = null;
   returnFocus = null;
-  positions.clear();
+  list = '';
+  app.className = '';
   draft = '';
   page = 'home';
   selected = '';
@@ -296,16 +306,21 @@ app.addEventListener('click', async event => {
   const clicked = event.target.closest('button[data-action]');
   if (!clicked) return;
   const {action, value} = clicked.dataset;
-  if (action === 'next' || action === 'previous') {
-    const track = clicked.closest('.carousel').querySelector('.carousel-track');
-    const index = positions.get(value) + (action === 'next' ? 1 : -1);
-    const card = track.children[index];
-    if (card) {
-      track.scrollLeft = card.offsetLeft - track.firstElementChild.offsetLeft;
-      updateCarousel(track);
-    }
+  if (action === 'list-page' || action === 'choice-page') {
+    if (action === 'list-page') index = Number(value);
+    else choiceIndex = Number(value);
+    navigate();
     return;
   }
+  if (action === 'list') {
+    list = value;
+    index = 0;
+  }
+  if (action === 'home' && page === 'home') {
+    returnFocus = {action:'list', value:list};
+    list = '';
+  }
+  if (action === 'absence' && page === 'home') choiceIndex = 0;
   if (action === 'yes' || action === 'no') {
     const who = user.id;
     for (const button of clicked.closest('.answers').querySelectorAll('button')) button.disabled = true;
@@ -322,10 +337,10 @@ app.addEventListener('click', async event => {
     }
     return;
   }
-  if (page === 'home' && ['absence', 'details', 'read'].includes(action)) returnFocus = {action, value};
+  if (page === 'home' && ['absence', 'read'].includes(action)) returnFocus = {action, value};
   if (action === 'home' || (action === 'absence' && page === 'home')) draft = '';
   if (action === 'person' || action === 'admin') user = {type:action,id:value};
-  page = ({absence:'choose', choose:'confirm', details:'details', read:'read'})[action] ?? 'home';
+  page = ({absence:'choose', choose:'confirm', read:'read'})[action] ?? 'home';
   selected = value;
   flash('');
   navigate();
@@ -335,10 +350,6 @@ app.addEventListener('cancel', event => {
   if (!(event.target instanceof HTMLDialogElement)) return;
   event.preventDefault();
   event.target.querySelector('.dialog-close').click();
-}, true);
-
-app.addEventListener('scroll', event => {
-  if (event.target.matches?.('.carousel-track')) updateCarousel(event.target);
 }, true);
 
 app.addEventListener('input', event => {

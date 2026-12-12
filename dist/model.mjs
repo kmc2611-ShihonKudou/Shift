@@ -49,7 +49,7 @@ function respond(db, who, id, answer, now = Date.now()) {
   }
   if (answer === 'yes' && busy(db, who, shift)) throw Error('同じ時間帯に別のシフトがあります。');
 
-  request.candidates[who] = answer;
+  request.candidates[who] = answer === 'no' ? 'declined' : answer;
   if (answer === 'yes') {
     request.replacement = who;
     shift.staff = who;
