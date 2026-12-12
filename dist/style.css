@@ -3,6 +3,16 @@
   color: #111;
   background: white;
   line-height: 1.35;
+  --font-modal-title: 22px;
+  --font-shift-time: 21px;
+  --font-body: 17px;
+  --font-button: 16px;
+  --font-caption: 15px;
+  --leading-title: 1.4;
+  --leading-time: 1.32;
+  --leading-body: 1.45;
+  --leading-button: 1.2;
+  letter-spacing: 0;
   --blue: #398edd;
   --edge: 21px;
   -webkit-text-size-adjust: 100%;
@@ -13,6 +23,16 @@
   --shadow: 0 4px 4px rgb(0 0 0 / 25%);
 }
 
+/* One type scale for every step, including dialogs in the top layer. */
+@container screen (width < 400px) or (height < 780px) {
+  .staff main {
+    --font-modal-title: 20px;
+    --font-shift-time: 19px;
+    --font-body: 16px;
+    --font-button: 15px;
+    --font-caption: 14px;
+  }
+}
 * { box-sizing: border-box; }
 body { margin: 0; }
 [hidden] { display: none !important; }
@@ -38,6 +58,8 @@ main { padding: 25px var(--right) calc(48px + var(--bottom)) var(--left); }
 
 button, input, select, textarea { font: inherit; min-height: 44px; max-width: 100%; }
 button {
+  font-size: var(--font-button);
+  line-height: var(--leading-button);
   cursor: pointer;
   border: 1px solid transparent;
   border-radius: 32px;
@@ -69,7 +91,15 @@ button:disabled { opacity: .55; cursor: default; }
 .icon { display: block; flex: none; }
 .divider { height: 0; position: relative; }
 .divider::after { content: ""; position: absolute; inset: -.5px 0 auto; height: 1px; background: url("assets/line.svg") repeat-x; }
-.time { font-size: clamp(1.1rem, 5.97vw, 1.5rem); line-height: 29px; font-weight: 600; }
+.time { font-size: var(--font-shift-time); line-height: var(--leading-time); font-weight: 600; }
+.card .row:not(.time, .state, h2, .message-footer .row) {
+  font-size: var(--font-body);
+  line-height: var(--leading-body);
+}
+.state, .muted, .note-text, .message-footer .row, .absence-form textarea {
+  font-size: var(--font-caption);
+  line-height: var(--leading-body);
+}
 .shift-footer, .message-footer { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
 .shift-footer > :last-child:not(.row), .message-footer > button { margin-inline-start: auto; }
 .pill { min-width: 80px; box-shadow: var(--shadow); }
@@ -78,7 +108,7 @@ button:disabled { opacity: .55; cursor: default; }
 .searching, .unresolved { color: #de9400; }
 .found { color: #30a908; }
 .answers { display: flex; flex-wrap: wrap; gap: 10px; }
-.answers button { flex: 1; min-width: 106px; min-height: 52px; padding-inline: 8px; background: white; border: 2px solid; font-size: clamp(1rem, 4.98vw, 1.25rem); font-weight: 500; box-shadow: var(--shadow); }
+.answers button { flex: 1; min-width: 106px; min-height: 52px; padding-inline: 8px; background: white; border: 2px solid; font-weight: 500; box-shadow: var(--shadow); }
 .answers .yes { color: #30a908; border-color: #30a908; }
 .answers .no { color: #8c8c8c; border-color: #8c8c8c; }
 .message-footer { color: var(--blue); font-weight: 500; }
@@ -94,7 +124,7 @@ dialog {
 }
 dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .dialog-body { display: grid; gap: 22px; padding: 23px 10px 24px; }
-.dialog-body h2 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.125rem; text-align: center; }
+.dialog-body h2 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: var(--font-modal-title); line-height: var(--leading-title); font-weight: 700; text-align: center; }
 .dialog-body h2:focus { outline: none; }
 .dialog-close { width: min(207px, 100%); justify-self: center; }
 .compact-card { min-height: 110px; padding-bottom: 12px; }
@@ -155,16 +185,15 @@ body { max-width: 402px; margin: auto; }
   justify-content:center;
   gap:20px;
   width:272px;
-  font-size:22px;
   padding:0;
   border:0;
   box-shadow:var(--shadow);
 }
 .heading, .pager { display:flex; align-items:center; justify-content:space-between; gap:15px; }
 .heading .pill, .message-footer .pill, .pager button { min-height:0; height:45px; padding:0; }
-.heading .pill { width:120px; font-size:14px; }
+.heading .pill { width:120px; }
 .message-footer { align-items:center; flex-wrap:nowrap; margin-top:-22px; }
-.message-footer .pill { min-width:0; width:78px; font-size:14px; }
+.message-footer .pill { min-width:0; width:78px; }
 .answers { gap:15px; flex-wrap:nowrap; align-items:center; }
 .answers p { flex:1; font-size:13px; }
 .home > .card, .cards > .card {
@@ -195,7 +224,6 @@ body { max-width: 402px; margin: auto; }
 @container (max-height: 590px) {
   .home > .card, .cards > .card { padding-block:4px; }
   .row { min-height:20px; }
-  .time { font-size:20px; line-height:24px; }
   .heading .pill, .message-footer .pill { height:34px; }
   .answers button { min-height:40px; }
   .message-footer { margin-top:-6px; }
@@ -206,7 +234,6 @@ body { max-width: 402px; margin: auto; }
   .heading, .answers, .pager { gap:6px; }
   .heading .pill { width:94px; }
   .brand, .heading h2 { font-size:16px; }
-  .message-footer { font-size:14px; }
   .row { gap:6px; }
 }
 @media (max-height:700px) {
@@ -216,7 +243,6 @@ body { max-width: 402px; margin: auto; }
 
 
 .requests .message-footer { min-height:45px; }
-.time.long-date { font-size:clamp(15px, 4.4vw, 18px); }
 @container (max-height:680px) {
   .requests .message-footer { margin-top:-8px; min-height:34px; }
 }
@@ -246,7 +272,6 @@ body { max-width: 402px; margin: auto; }
 .home .heading .pill, .home .message-footer .pill { height:var(--pill); }
 .home .answers button { height:var(--answer); min-height:0; padding-block:0; }
 .home .message-footer { margin-top:0; min-height:var(--pill); }
-.home > .card > .time:not(.long-date) { font-size:20px; line-height:24px; }
 .home .divider { position:absolute; top:calc(var(--inset) * 2 + var(--pill)); width:calc(100% - 46px); }
 .home > .card { position:relative; }
 
@@ -298,12 +323,10 @@ body { max-width: 402px; margin: auto; }
     padding-block:clamp(4px, calc(10cqh - 46.5px), 18px) 6px;
     font-size:15px;
   }
-  .home .call { font-size:20px; }
   .home .call .icon { width:28px; }
   .home .row { min-height:20px; }
   .home .row .icon { max-width:20px; max-height:20px; }
-  .home .heading h2, .home .answers button { font-size:16px; }
-  .home > .card > .time:not(.long-date) { font-size:18px; line-height:21px; }
+  .home .heading h2 { font-size:16px; }
 }
 
 @container screen (580px <= height < 650px) {
@@ -337,7 +360,6 @@ body { max-width: 402px; margin: auto; }
   --modal-width: 360px;
   --modal-padding-x: 24px;
   --modal-padding-y: 30px;
-  --modal-title: 20px;
   --section-gap: 26px;
   --card-height: 148px;
   --card-radius: 16px;
@@ -360,12 +382,8 @@ body { max-width: 402px; margin: auto; }
   gap: var(--section-gap);
   padding: var(--modal-padding-y) var(--modal-padding-x);
 }
-.absence-modal h2 {
-  font-size: var(--modal-title);
-  font-weight: 700;
-  line-height: 1.45;
-  text-align: center;
-}
+/* Let long titles use the outer gutter without changing card alignment. */
+.absence-modal h2 { margin-inline: -10px; }
 .absence-modal .card {
   width: 100%;
   min-height: 0;
@@ -377,14 +395,8 @@ body { max-width: 402px; margin: auto; }
 }
 .absence-modal .compact-card { grid-template-rows: auto 1fr; }
 .absence-modal .empty-choice { align-content: center; }
-.absence-modal .row {
-  gap: 10px;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.4;
-}
+.absence-modal .row { gap: 10px; }
 .absence-modal .row .icon, .absence-modal h2 .icon { width: 24px; height: 24px; }
-.absence-modal .time { font-size: 20px; font-weight: 600; line-height: 1.35; }
 .absence-modal .shift-footer { flex-wrap: nowrap; gap: 6px; }
 .absence-modal .shift-footer > :last-child { align-self: end; }
 .absence-modal button {
@@ -392,9 +404,7 @@ body { max-width: 402px; margin: auto; }
   min-height: 0;
   padding: 0;
   border-radius: 999px;
-  font-size: 16px;
   font-weight: 600;
-  line-height: 1;
 }
 .absence-modal .card button {
   width: var(--primary-width);
@@ -419,7 +429,6 @@ body { max-width: 402px; margin: auto; }
   min-width: 0;
   min-height: 0;
   height: 100%;
-  font: inherit;
   color: inherit;
   padding: 0;
   border: 0;
@@ -429,7 +438,6 @@ body { max-width: 402px; margin: auto; }
 @media (max-width: 390px) {
   .absence-modal {
     --modal-padding-x: 20px;
-    --modal-title: 18px;
     --card-padding-x: 16px;
     --primary-width: 90px;
     width: calc(100% - 48px);
