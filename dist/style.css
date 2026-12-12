@@ -133,10 +133,10 @@ body { max-width: 402px; margin: auto; }
 #switch { font-size:16px; padding:4px 6px; border:0; color:var(--blue); }
 .staff {
   height:100vh;
-  height:min(874px, 100dvh);
+  height:100dvh;
+  max-height:min(874px, var(--visible-height, 100vh));
   display:flex;
   flex-direction:column;
-  overflow:hidden;
   padding-bottom:var(--bottom);
   padding-top:env(safe-area-inset-top, 0px);
   container-type:size;
@@ -163,10 +163,10 @@ body { max-width: 402px; margin: auto; }
   display:flex;
   flex-direction:column;
   font-size:16px;
-  gap:clamp(6px, calc(15cqh - 114px), 15px);
-  padding-block:clamp(7px, calc(12cqh - 85px), 19px) clamp(9px, calc(100cqh - 843px), 31px);
+  gap:clamp(6px, calc(10cqh - 65px), 15px);
+  padding-block:clamp(7px, calc(15cqh - 101px), 19px) clamp(9px, calc(100cqh - 843px), 31px);
 }
-.call { display:flex; align-items:center; align-self:center; flex:0 0 60px; justify-content:center; gap:20px; width:272px; font-size:22px; padding:0; border:0; box-shadow:var(--shadow); }
+.call { display:flex; align-items:center; align-self:center; flex:0 0 min(var(--action-height, 60px), clamp(46px, calc(10cqh - 11px), 60px)); justify-content:center; gap:20px; width:272px; font-size:22px; padding:0; border:0; box-shadow:var(--shadow); }
 .heading, .pager { display:flex; align-items:center; justify-content:space-between; gap:15px; }
 .heading .pill, .message-footer .pill, .pager button { min-height:0; height:45px; padding:0; }
 .heading .pill { width:120px; font-size:14px; }
@@ -225,11 +225,38 @@ body { max-width: 402px; margin: auto; }
 .home > .shifts { flex-basis:159px; }
 .home > .notices { flex-basis:195px; }
 .home > .requests { flex-basis:259px; }
-.home > .card:has(> .muted) { flex:none; gap:12px; }
+.home > .card:has(> .muted) { flex:none; gap:clamp(5px, calc(5cqh - 24px), 12px); }
 .home > .card > .time:not(.long-date) { font-size:20px; line-height:24px; }
 .home > .card > .heading { margin-right:-2px; }
 .requests .message-footer { min-height:45px; }
 .time.long-date { font-size:clamp(15px, 4.4vw, 18px); }
 @container (max-height:680px) {
   .requests .message-footer { margin-top:-8px; min-height:34px; }
+}
+
+/* Media queries cover short windows. Container queries also account for
+   safe areas and browser controls that reduce the usable content height. */
+@media (max-height:780px) {
+  .staff .home { --action-height:56px; }
+}
+@media (max-height:700px) {
+  .staff .home { --action-height:52px; }
+}
+@container (max-height:715px) {
+  .home > .card { padding-block:clamp(4px, calc(6cqh - 31px), 12px); }
+  .home .message-footer { margin-top:0; min-height:0; }
+  .home .heading .pill, .home .message-footer .pill { height:clamp(36px, calc(6cqh + 2px), 45px); }
+}
+@container (max-height:570px) {
+  .home .row > .icon { max-width:21px; max-height:21px; }
+  .home .heading .icon { max-width:25px; max-height:25px; }
+  .home .call .icon { width:30px; }
+  .home .row { min-height:21px; }
+}
+@container (max-height:490px) {
+  .home > .card { padding-block:3px; }
+  .home > .card > .time:not(.long-date) { font-size:18px; line-height:21px; }
+  .home .heading h2, .home .answers button { font-size:16px; }
+  .home .message-footer, .home .state { font-size:14px; }
+  .home .heading .pill, .home .message-footer .pill { height:32px; }
 }

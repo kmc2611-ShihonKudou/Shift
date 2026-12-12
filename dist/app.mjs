@@ -2,6 +2,18 @@
 'use strict';
 const {busy, canRequest, end, request, respond, start, status, MESSAGE_LIMIT} = shiftRelayModel;
 
+// Some embedded browsers expose a smaller visible area than 100dvh.
+const viewport = window.visualViewport;
+function updateVisibleHeight() {
+  if (viewport.scale !== 1) return; // Preserve pinch zoom.
+  document.documentElement.style.setProperty('--visible-height', viewport.height + 'px');
+}
+if (viewport) {
+  updateVisibleHeight();
+  viewport.addEventListener('resize', updateVisibleHeight);
+  window.addEventListener('pageshow', updateVisibleHeight);
+}
+
 const app = document.querySelector('#app');
 const switchButton = document.querySelector('#switch');
 const message = document.querySelector('#message');
