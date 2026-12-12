@@ -85,15 +85,12 @@ const empty = label => '<p class="muted">' + label + '</p>';
 function dateLabel(shift) {
   const [year, month, day] = shift.date.split('-').map(Number);
   return (year === new Date().getFullYear() ? '' : year + '/') + month + '/' + day + ' ' +
-    shift.start + '–' + (shift.end < shift.start ? '翌日 ' : '') + shift.end;
+    shift.start + '-' + (shift.end < shift.start ? '翌日 ' : '') + shift.end;
 }
 
 const row = (asset, label, style = '') => '<span class="row ' + style + '">' + icon(asset) + '<span>' + label + '</span></span>';
-const timeRow = shift => {
-  const label = dateLabel(shift);
-  return row('clock', esc(label), label.length > 18 ? 'time long-date' : 'time');
-};
-const jobRow = shift => shift.job ? row('work', esc(shift.job)) : '';
+const timeRow = shift => row('clock', esc(dateLabel(shift)), 'time');
+const jobRow = shift => shift.job ? row('work', esc(shift.job), 'job') : '';
 const details = shift => timeRow(shift) + jobRow(shift);
 
 function card(title, asset, content, style = '') {
@@ -160,8 +157,7 @@ function modalFooter(back, label, lastChoice) {
 }
 
 function overlay(title, content, closeLabel = '閉じる', back = 'home', asset = '', lastChoice = 0) {
-  const series = ['choose', 'confirm', 'compose', 'sent'].includes(page) ? ' absence-modal' : '';
-  return '<dialog class="' + page + series + '" aria-labelledby="dialog-title"><div class="dialog-body">' +
+  return '<dialog class="' + page + '" aria-labelledby="dialog-title"><div class="dialog-body">' +
     '<h2 id="dialog-title" tabindex="-1">' + (asset ? icon(asset) : '') + title + '</h2>' + content +
     modalFooter(back, closeLabel, lastChoice) + '</div></dialog>';
 }
@@ -205,7 +201,7 @@ function dialogContent(shifts, eligible, pending) {
         '閉じる', 'home', 'mail');
     }
     case 'sent':
-      return overlay('お休みを連絡しました', shiftCard(resultShift, icon('done-sent')), '閉じる', 'home', 'calendar');
+      return overlay('お休みを連絡しました', shiftCard(resultShift, icon('done-sent')), '閉じる', 'home', 'calendar-small');
     case 'accepted':
       return overlay('いつもありがとうございます', shiftCard(resultShift, icon('done-yes')));
     case 'declined':
@@ -232,7 +228,7 @@ function replacementContent(item) {
     '<div class="message-footer">' + (item.message ? row('mail', 'メッセージがあります') +
       button('read', '読む', item.id, 'quiet pill') : '') + '</div>' +
     '<div class="answers">' + button('no', '難しいです', item.id, 'no') +
-    (conflict ? empty('同じ時間帯に別のシフトがあります。') : button('yes', '代わります', item.id, 'yes')) + '</div>';
+    (conflict ? empty('同じ時間に勤務予定です。') : button('yes', '代わります', item.id, 'yes')) + '</div>';
 }
 
 function dashboard(groups) {
@@ -311,6 +307,7 @@ function navigate() {
     returnFocus = null;
     if (trigger) {
       trigger.focus({preventScroll:true});
+      trigger.scrollIntoView({block:'nearest'});
       return;
     }
   }
