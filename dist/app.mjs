@@ -74,6 +74,17 @@ function esc(value) {
 }
 
 const staffName = id => db.people.find(person => person.id === id)?.name ?? id;
+function nextStaffId(people) {
+  const used = new Set(people.map(person => person.id));
+  let number = 1;
+  while (true) {
+    const id = 'S' + String(number++).padStart(3, '0');
+    if (!used.has(id)) return id;
+  }
+}
+
+const staffLabel = person => db.people.some(other => other.id !== person.id && other.name === person.name)
+  ? person.name + '（' + person.id + '）' : person.name;
 const name = id => esc(staffName(id));
 const icon = id => '<img class="icon" src="assets/' + id + '.svg" alt="">';
 const button = (action, label, value = '', style = 'quiet') =>
@@ -125,7 +136,7 @@ function absenceCard(item, now, admin = false) {
 }
 
 function drawAdmin(now) {
-  const staffOptions = db.people.map(person => '<option value="' + esc(person.id) + '">' + esc(person.name) + '</option>').join('');
+  const staffOptions = db.people.map(person => '<option value="' + esc(person.id) + '">' + esc(staffLabel(person)) + '</option>').join('');
   app.innerHTML = '<h1 tabindex="-1">シフト管理</h1><div class="admin-grid"><div class="stack">' +
     (db.requests.map(item => absenceCard(item, now, true)).join('') || empty('お休み連絡はありません')) +
     card('登録済みシフト', 'calendar', sorted().map(shift =>
@@ -135,8 +146,8 @@ function drawAdmin(now) {
       '"></label><label>開始時間<input required type="time" name="start"></label><label>終了時間<input required type="time" name="end"></label>' +
       '<label class="full">担当スタッフ<select name="staff" required>' + staffOptions + '</select></label>' +
       '<label class="full">担当業務（任意）<input name="job" maxlength="80"></label><button class="full">シフトを登録</button></form>') +
-    card('スタッフ登録','work','<form id="staff-form" class="fields"><label>名前<input name="name" maxlength="50" required></label>' +
-      '<label>ID<input name="id" maxlength="40" required></label><button class="full">スタッフを登録</button></form>') +
+    card('スタッフ登録','work','<form id="staff-form" class="fields"><label class="full">名前<input name="name" maxlength="50" required></label>' +
+      '<button class="full">スタッフを登録</button></form>') +
     '</div></div>';
 }
 
@@ -259,7 +270,7 @@ function draw() {
   switchButton.title = user ? staffName(user.id) + ' ／ 利用者を切り替え' : '';
   if (!user) {
     app.innerHTML = '<div class="flow"><h1 tabindex="-1">誰として使いますか？</h1><div class="stack">' +
-      db.people.map(person => button('person', icon('work') + esc(person.name), person.id, 'quiet choice')).join('') +
+      db.people.map(person => button('person', icon('work') + esc(staffLabel(person)), person.id, 'quiet choice')).join('') +
       button('admin', '管理者') + '</div></div>';
     return;
   }
@@ -403,16 +414,13 @@ app.addEventListener('submit', async event => {
         navigate();
       }
     } else if (form.id === 'staff-form') {
-      const id = data.id.trim();
       const name = data.name.trim();
-      if (!id || !name) throw Error('名前とIDを入力してください。');
-      if (['__proto__','constructor','prototype'].includes(id)) throw Error('別のスタッフIDを入力してください。');
+      if (!name) throw Error('名前を入力してください。');
       await save(db => {
-        if (db.people.some(person => person.id === id)) throw Error('このIDはすでに登録されています。');
-        db.people.push({id,name});
+        db.people.push({id:nextStaffId(db.people), name});
       });
       draw();
-      flash('スタッフを登録しました。');
+      flash(name + 'さんを登録しました。');
     } else if (form.id === 'shift-form') {
       const shift = {...data,job:data.job.trim(),id:crypto.randomUUID()};
       if (shift.start === shift.end) throw Error('開始時間と終了時間を変えてください。');
