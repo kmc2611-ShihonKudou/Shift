@@ -139,7 +139,7 @@ body { max-width: 402px; margin: auto; }
   flex-direction:column;
   padding-bottom:var(--bottom);
   padding-top:env(safe-area-inset-top, 0px);
-  container-type:size;
+  container: screen / size;
 }
 .staff header { flex:none; }
 .staff .bar {
@@ -157,16 +157,20 @@ body { max-width: 402px; margin: auto; }
   min-height:0;
   margin:0;
   padding:0 var(--right) 0 var(--left);
-  container-type:size;
 }
-.staff .home {
+.staff .listing { container-type:size; }
+.call {
   display:flex;
-  flex-direction:column;
-  font-size:16px;
-  gap:clamp(6px, calc(10cqh - 65px), 15px);
-  padding-block:clamp(7px, calc(15cqh - 101px), 19px) clamp(9px, calc(100cqh - 843px), 31px);
+  align-items:center;
+  align-self:center;
+  justify-content:center;
+  gap:20px;
+  width:272px;
+  font-size:22px;
+  padding:0;
+  border:0;
+  box-shadow:var(--shadow);
 }
-.call { display:flex; align-items:center; align-self:center; flex:0 0 min(var(--action-height, 60px), clamp(46px, calc(10cqh - 11px), 60px)); justify-content:center; gap:20px; width:272px; font-size:22px; padding:0; border:0; box-shadow:var(--shadow); }
 .heading, .pager { display:flex; align-items:center; justify-content:space-between; gap:15px; }
 .heading .pill, .message-footer .pill, .pager button { min-height:0; height:45px; padding:0; }
 .heading .pill { width:120px; font-size:14px; }
@@ -221,42 +225,85 @@ body { max-width: 402px; margin: auto; }
   .compact-card { min-height:0; gap:6px; padding:8px; }
 }
 
-/* Only populated cards reserve the design height. Never stretch to fill spare space. */
-.home > .shifts { flex-basis:159px; }
-.home > .notices { flex-basis:195px; }
-.home > .requests { flex-basis:259px; }
-.home > .card:has(> .muted) { flex:none; gap:clamp(5px, calc(5cqh - 24px), 12px); }
-.home > .card > .time:not(.long-date) { font-size:20px; line-height:24px; }
-.home > .card > .heading { margin-right:-2px; }
+
 .requests .message-footer { min-height:45px; }
 .time.long-date { font-size:clamp(15px, 4.4vw, 18px); }
 @container (max-height:680px) {
   .requests .message-footer { margin-top:-8px; min-height:34px; }
 }
 
-/* Media queries cover short windows. Container queries also account for
-   safe areas and browser controls that reduce the usable content height. */
-@media (max-height:780px) {
-  .staff .home { --action-height:56px; }
+/* screen measures the visible area inside both safe-area insets.
+   Only the space around the fixed rows varies within a layout. */
+.staff .home {
+  --shift:159px;
+  --notice:195px;
+  --request:259px;
+  --action:60px;
+  --inset:12px;
+  --pill:45px;
+  --answer:52px;
+  display:flex;
+  flex-direction:column;
+  font-size:16px;
+  gap:clamp(9px, calc(25cqh - 186px), 15px);
+  padding-block:clamp(9px, calc(25cqh - 186px), 19px) 8px;
 }
-@media (max-height:700px) {
-  .staff .home { --action-height:52px; }
+.home > .call { flex:none; height:var(--action); }
+.home > .shifts { height:var(--shift); }
+.home > .notices { height:var(--notice); }
+.home > .requests { height:var(--request); }
+.home > .card { flex:none; padding-block:var(--inset); }
+.home .heading { margin-right:-2px; margin-bottom:var(--inset); }
+.home .heading .pill, .home .message-footer .pill { height:var(--pill); }
+.home .answers button { height:var(--answer); min-height:0; padding-block:0; }
+.home .message-footer { margin-top:0; min-height:var(--pill); }
+.home > .card > .time:not(.long-date) { font-size:20px; line-height:24px; }
+.home .divider { position:absolute; top:calc(var(--inset) * 2 + var(--pill)); width:calc(100% - 46px); }
+.home > .card { position:relative; }
+
+.home > .card > .muted { margin-block:auto; }
+@media (max-width:380px) {
+  .home .divider { width:calc(100% - 24px); }
 }
-@container (max-height:715px) {
-  .home > .card { padding-block:clamp(4px, calc(6cqh - 31px), 12px); }
-  .home .message-footer { margin-top:0; min-height:0; }
-  .home .heading .pill, .home .message-footer .pill { height:clamp(36px, calc(6cqh + 2px), 45px); }
+
+/* Compact: 54 header + 52 action + 502 cards + 24 gaps + 16 padding. */
+@container screen (height < 780px) {
+  .staff:has(> .home) .bar { height:clamp(54px, calc(35cqh - 173px), 90px); }
+  .staff .home {
+    --shift:132px;
+    --notice:158px;
+    --request:212px;
+    --action:52px;
+    --inset:7px;
+    --pill:38px;
+    --answer:44px;
+    gap:clamp(8px, calc(10cqh - 57px), 15px);
+    padding-top:clamp(8px, calc(10cqh - 57px), 19px);
+  }
+  .home .call .icon { width:32px; }
+  .home .heading .icon { max-width:26px; max-height:26px; }
+  .home .card > .row .icon { width:22px; }
 }
-@container (max-height:570px) {
-  .home .row > .icon { max-width:21px; max-height:21px; }
-  .home .heading .icon { max-width:25px; max-height:25px; }
-  .home .call .icon { width:30px; }
-  .home .row { min-height:21px; }
-}
-@container (max-height:490px) {
-  .home > .card { padding-block:3px; }
-  .home > .card > .time:not(.long-date) { font-size:18px; line-height:21px; }
+
+/* Short: 44 header + 44 action + 394 cards + 12 gaps + 10 padding. */
+@container screen (height < 650px) {
+  .staff:has(> .home) .bar { height:clamp(44px, calc(20cqh - 57px), 68px); padding-bottom:0; }
+  .staff .home {
+    --shift:102px;
+    --notice:124px;
+    --request:168px;
+    --action:44px;
+    --inset:4px;
+    --pill:32px;
+    --answer:36px;
+    gap:clamp(4px, calc(10cqh - 46.5px), 15px);
+    padding-block:clamp(4px, calc(10cqh - 46.5px), 18px) 6px;
+    font-size:15px;
+  }
+  .home .call { font-size:20px; }
+  .home .call .icon { width:28px; }
+  .home .row { min-height:20px; }
+  .home .row .icon { max-width:20px; max-height:20px; }
   .home .heading h2, .home .answers button { font-size:16px; }
-  .home .message-footer, .home .state { font-size:14px; }
-  .home .heading .pill, .home .message-footer .pill { height:32px; }
+  .home > .card > .time:not(.long-date) { font-size:18px; line-height:21px; }
 }
