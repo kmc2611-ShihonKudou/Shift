@@ -7,10 +7,12 @@ const viewport = window.visualViewport;
 function updateVisibleHeight() {
   if (viewport.scale !== 1) return; // Preserve pinch zoom.
   document.documentElement.style.setProperty('--visible-height', viewport.height + 'px');
+  document.documentElement.style.setProperty('--visible-top', viewport.offsetTop + 'px');
 }
 if (viewport) {
   updateVisibleHeight();
   viewport.addEventListener('resize', updateVisibleHeight);
+  viewport.addEventListener('scroll', updateVisibleHeight);
   window.addEventListener('pageshow', updateVisibleHeight);
 }
 
@@ -147,7 +149,7 @@ function shiftCard(shift, action = '') {
 }
 
 function overlay(title, content, closeLabel = '閉じる', back = 'home', asset = '') {
-  return '<dialog aria-labelledby="dialog-title"><div class="dialog-body">' +
+  return '<dialog class="' + page + '" aria-labelledby="dialog-title"><div class="dialog-body">' +
     '<h2 id="dialog-title" tabindex="-1">' + (asset ? icon(asset) : '') + title + '</h2>' + content +
     button(back, closeLabel, '', 'quiet pill dialog-close') + '</div></dialog>';
 }
@@ -164,19 +166,23 @@ function dialogContent(shifts, eligible, pending) {
           empty('休みを連絡できるシフトはありません。')) + '</div>' +
         (last ? pager(choiceIndex, last, 'choice') : ''), '戻る');
     }
-    case 'confirm': {
+    case 'confirm':
+    case 'compose': {
       const shift = eligible.find(item => item.id === selected);
       if (!shift) {
         page = 'choose';
         return dialogContent(shifts, eligible, pending);
       }
-      return overlay('代わりを依頼しますか？',
-        '<form id="absence-form" class="absence-form stack">' +
-        shiftCard(shift, '<button type="submit" class="pill">依頼</button>') +
-        '<label for="request-message">ひとこと添える（任意）</label>' +
+      if (page === 'confirm') {
+        return overlay('代わりを依頼しますか？',
+          shiftCard(shift, button('compose', '依頼', '', 'pill')), '戻る', 'absence');
+      }
+      return overlay('メッセージを書きます（任意）',
+        '<form id="absence-form" class="card absence-form">' +
+        '<label class="row" for="request-message">' + icon('edit') +
         '<textarea id="request-message" name="message" rows="2" maxlength="' + MESSAGE_LIMIT +
-        '" aria-describedby="message-help">' + esc(draft) + '</textarea>' +
-        '<small id="message-help" class="muted">入力しなくても送信できます</small></form>', '戻る', 'absence');
+        '" aria-labelledby="dialog-title" placeholder="ここにメッセージを記入...">' + esc(draft) +
+        '</textarea></label><button type="submit" class="pill">送信</button></form>', '戻る', 'confirm');
     }
     case 'read': {
       const item = pending.find(item => item.id === selected);
@@ -214,7 +220,7 @@ function replacementContent(item) {
   const conflict = busy(db, user.id, shift);
   return details(shift) +
     '<div class="message-footer">' + (item.message ? row('mail', 'メッセージがあります') +
-      button('read', '読む', item.id, 'quiet pill') : empty('メッセージはありません')) + '</div>' +
+      button('read', '読む', item.id, 'quiet pill') : '') + '</div>' +
     '<div class="answers">' + button('no', '難しいです', item.id, 'no') +
     (conflict ? empty('同じ時間帯に別のシフトがあります。') : button('yes', '代わります', item.id, 'yes')) + '</div>';
 }
@@ -276,6 +282,7 @@ function draw() {
   app.innerHTML = dashboard(groups) + dialogContent(shifts, eligible, pending);
   const dialog = app.querySelector('dialog');
   dialog?.showModal();
+  if (page === 'compose') fitMessageField(dialog.querySelector('textarea'));
   dialog?.querySelector('h2').focus({preventScroll:true});
 
 }
@@ -352,8 +359,10 @@ app.addEventListener('click', async event => {
   if (page === 'home' && ['absence', 'read'].includes(action)) returnFocus = {action, value};
   if (action === 'home' || (action === 'absence' && page === 'home')) draft = '';
   if (action === 'person' || action === 'admin') user = {type:action,id:value};
-  page = ({absence:'choose', choose:'confirm', read:'read'})[action] ?? 'home';
-  selected = value;
+  if (action === 'choose' && selected !== value) draft = '';
+  if (action === 'choose' || action === 'read') selected = value;
+  if (action === 'home') selected = '';
+  page = ({absence:'choose', choose:'confirm', confirm:'confirm', compose:'compose', read:'read'})[action] ?? 'home';
   flash('');
   navigate();
 });
@@ -364,8 +373,15 @@ app.addEventListener('cancel', event => {
   event.target.querySelector('.dialog-close').click();
 }, true);
 
+function fitMessageField(field) {
+  field.style.height = 'auto';
+  field.style.height = field.scrollHeight + 'px';
+}
+
 app.addEventListener('input', event => {
-  if (event.target.id === 'request-message') draft = event.target.value;
+  if (event.target.id !== 'request-message') return;
+  draft = event.target.value;
+  fitMessageField(event.target);
 });
 
 app.addEventListener('submit', async event => {
@@ -379,7 +395,7 @@ app.addEventListener('submit', async event => {
       const {id: who} = user;
       const shift = selected;
       await save(db => request(db, who, shift, {message: data.message}));
-      if (user?.id === who && selected === shift && ['confirm', 'choose'].includes(page)) {
+      if (user?.id === who && selected === shift && page === 'compose') {
         page = 'sent';
         resultShift = db.shifts.find(item => item.id === shift);
         selected = '';

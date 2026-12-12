@@ -102,16 +102,48 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .declined-mark {
   position: absolute; top: 8px; left: 12px;
 }
-.absence-form label { font-weight: 600; margin-top: 5px; }
+/* Confirmation and composition share the same Figma overlay geometry. */
+dialog:is(.confirm, .compose) .dialog-body {
+  padding:25px 10px 24px;
+  grid-template-columns:minmax(0, 309px);
+  gap:22px;
+}
+dialog:is(.confirm, .compose) h2 { line-height:22px; }
+dialog:is(.confirm, .compose) .card {
+  min-height:110px;
+  padding:12px 16px 12px 23px;
+  gap:0;
+  align-content:space-between;
+}
+dialog:is(.confirm, .compose) .pill { height:43px; min-height:0; padding:0; }
+dialog:is(.confirm, .compose) .dialog-close { height:45px; }
+.confirm .time { line-height:29px; }
+.absence-form label { align-items:flex-start; }
 .absence-form textarea {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid #98abc0;
-  border-radius: 8px;
-  background: white;
-  color: inherit;
-  padding: 8px 10px;
-  resize: vertical;
+  flex:1;
+  min-width:0;
+  min-height:41px;
+  max-height:clamp(41px, calc(var(--visible-height, 100dvh) - 270px), 220px);
+  font:inherit;
+  font-size:16px;
+  line-height:20.5px;
+  color:inherit;
+  padding:0;
+  border:0;
+  resize:none;
+}
+.absence-form textarea::placeholder { color:#8c8c8c; opacity:1; font-weight:600; }
+.absence-form button { justify-self:end; }
+dialog.compose {
+  position:fixed;
+  inset-block-start:calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2);
+  inset-block-end:auto;
+  margin-block:0;
+  transform:translateY(-50%);
+}
+@media (max-width:360px) {
+  dialog:is(.confirm, .compose) .card { padding-inline:12px; }
+  dialog:is(.confirm, .compose) h2 { font-size:16px; }
 }
 .request-note { padding-left: 12px; border-left: 2px solid #9ac1e7; }
 .note-sender { margin-bottom: 4px; font-weight: 600; }
@@ -245,8 +277,8 @@ body { max-width: 402px; margin: auto; }
   display:flex;
   flex-direction:column;
   font-size:16px;
-  gap:clamp(9px, calc(25cqh - 186px), 15px);
-  padding-block:clamp(9px, calc(25cqh - 186px), 19px) 8px;
+  gap:clamp(11px, calc(20cqh - 145px), 15px);
+  padding-block:clamp(10px, calc(30cqh - 224px), 19px) 8px;
 }
 .home > .call { flex:none; height:var(--action); }
 .home > .shifts { height:var(--shift); }
@@ -266,28 +298,37 @@ body { max-width: 402px; margin: auto; }
   .home .divider { width:calc(100% - 24px); }
 }
 
-/* Compact: 54 header + 52 action + 502 cards + 24 gaps + 16 padding. */
+/* Compact: keep the gaps at 15px when the header can spare the space. */
 @container screen (height < 780px) {
-  .staff:has(> .home) .bar { height:clamp(54px, calc(35cqh - 173px), 90px); }
+  .staff:has(> .home) .bar { height:clamp(50px, calc(28cqh - 137px), 81px); }
   .staff .home {
     --shift:132px;
     --notice:158px;
     --request:212px;
     --action:52px;
-    --inset:7px;
+    --inset:8px;
     --pill:38px;
     --answer:44px;
-    gap:clamp(8px, calc(10cqh - 57px), 15px);
-    padding-top:clamp(8px, calc(10cqh - 57px), 19px);
+    gap:clamp(10px, calc(12cqh - 68px), 15px);
+    padding-top:clamp(8px, calc(20cqh - 122px), 19px);
   }
   .home .call .icon { width:32px; }
   .home .heading .icon { max-width:26px; max-height:26px; }
   .home .card > .row .icon { width:22px; }
 }
 
-/* Short: 44 header + 44 action + 394 cards + 12 gaps + 10 padding. */
+@container screen (710px <= height < 780px) {
+  .staff .home {
+    --shift:138px;
+    --notice:164px;
+    --request:222px;
+    --inset:10px;
+  }
+}
+
+/* Short windows keep a separate fixed set of card heights. */
 @container screen (height < 650px) {
-  .staff:has(> .home) .bar { height:clamp(44px, calc(20cqh - 57px), 68px); padding-bottom:0; }
+  .staff:has(> .home) .bar { height:clamp(44px, calc(20cqh - 70px), 59px); padding-bottom:0; }
   .staff .home {
     --shift:102px;
     --notice:124px;
@@ -306,4 +347,29 @@ body { max-width: 402px; margin: auto; }
   .home .row .icon { max-width:20px; max-height:20px; }
   .home .heading h2, .home .answers button { font-size:16px; }
   .home > .card > .time:not(.long-date) { font-size:18px; line-height:21px; }
+}
+
+@container screen (580px <= height < 650px) {
+  .staff .home {
+    --shift:114px;
+    --notice:136px;
+    --request:184px;
+    --inset:7px;
+    gap:clamp(11px, calc(10cqh - 46px), 15px);
+    padding-top:clamp(11px, calc(10cqh - 46px), 18px);
+  }
+}
+
+/* Extra browser chrome can leave less than 535px inside the safe area. */
+@container screen (height < 535px) {
+  .staff .home {
+    --shift:96px;
+    --notice:116px;
+    --request:158px;
+    --pill:30px;
+    --action:40px;
+    gap:clamp(7px, calc(10cqh - 41.5px), 12px);
+    padding-top:clamp(7px, calc(10cqh - 41.5px), 12px);
+  }
+  .home > .call { min-height:40px; }
 }
