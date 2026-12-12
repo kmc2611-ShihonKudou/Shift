@@ -21,6 +21,7 @@
   --leading-button: 1.2;
   letter-spacing: 0;
   --blue: #398edd;
+  --card-inset: clamp(10px, 20vw - 56.4px, 24px);
   --edge: min(5.224vw, 21px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -94,7 +95,7 @@ button:disabled { opacity: .55; cursor: default; }
 .card h2 { line-height: var(--leading-title); font-size: var(--font-title); font-weight: 600; }
 .icon { display: block; flex: none; }
 .divider { height: 0; position: relative; }
-.divider::after { content: ""; position: absolute; inset: -.5px 0 auto; height: 1px; background: url("assets/line.svg") repeat-x; }
+.divider::after, .list .pager::after { content: ""; position: absolute; inset: -.5px 0 auto; height: 1px; background: url("assets/line.svg") repeat-x; }
 .time { font-size: var(--font-shift-time); line-height: var(--leading-time); font-weight: 600; }
 .job {
   font-weight: 500;
@@ -218,7 +219,7 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding-inline: clamp(10px, 20vw - 56.4px, 24px);
+  padding-inline: var(--card-inset);
   gap: 12px;
 }
 .home > .card > .muted { margin-block: auto; }
@@ -272,7 +273,8 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .shifts .cards > .card { min-height: 90px; }
 .notices .cards > .card { min-height: 126px; }
 .requests .cards > .card { min-height: calc(190px + var(--extra-row, 0px)); }
-.list .pager { margin: 0 0 22px; }
+.list .pager { position: relative; margin: 0 0 22px; }
+.list .pager::after { inset: calc(100% + 11px) var(--card-inset) auto; }
 .list .cards { order: 1; }
 .pager button { flex: 1; min-width: 0; }
 .pager button:disabled { opacity: 1; }
