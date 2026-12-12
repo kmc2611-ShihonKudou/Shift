@@ -148,23 +148,33 @@ function shiftCard(shift, action = '') {
     '<div class="shift-footer">' + jobRow(shift) + action + '</div></section>';
 }
 
-function overlay(title, content, closeLabel = '閉じる', back = 'home', asset = '') {
-  return '<dialog class="' + page + '" aria-labelledby="dialog-title"><div class="dialog-body">' +
+function modalFooter(back, label, lastChoice) {
+  const close = button(back, label, '', 'quiet pill dialog-close');
+  if (!lastChoice) return close;
+  const step = (target, name, arrow) =>
+    '<button type="button" class="choice-step" data-action="choice-page" data-value="' + target +
+    '" aria-label="' + name + '"' + (target < 0 || target > lastChoice ? ' disabled' : '') +
+    '>' + arrow + '</button>';
+  return '<nav class="choice-steps" aria-label="シフトの選択">' +
+    step(choiceIndex - 1, '前のシフト', '‹') + close + step(choiceIndex + 1, '次のシフト', '›') + '</nav>';
+}
+
+function overlay(title, content, closeLabel = '閉じる', back = 'home', asset = '', lastChoice = 0) {
+  const series = ['choose', 'confirm', 'compose', 'sent'].includes(page) ? ' absence-modal' : '';
+  return '<dialog class="' + page + series + '" aria-labelledby="dialog-title"><div class="dialog-body">' +
     '<h2 id="dialog-title" tabindex="-1">' + (asset ? icon(asset) : '') + title + '</h2>' + content +
-    button(back, closeLabel, '', 'quiet pill dialog-close') + '</div></dialog>';
+    modalFooter(back, closeLabel, lastChoice) + '</div></dialog>';
 }
 
 function dialogContent(shifts, eligible, pending) {
   switch (page) {
     case 'choose': {
-      const size = window.innerHeight < 660 ? 2 : 3;
-      const last = Math.max(0, Math.ceil(eligible.length / size) - 1);
+      const last = Math.max(0, eligible.length - 1);
       choiceIndex = Math.min(choiceIndex, last);
-      const choices = eligible.slice(choiceIndex * size, (choiceIndex + 1) * size);
-      return overlay('どのシフトを休みますか？', '<div class="stack">' +
-        (choices.map(shift => shiftCard(shift, button('choose', '休む', shift.id, 'pill'))).join('') ||
-          empty('休みを連絡できるシフトはありません。')) + '</div>' +
-        (last ? pager(choiceIndex, last, 'choice') : ''), '戻る');
+      const shift = eligible[choiceIndex];
+      const content = shift ? shiftCard(shift, button('choose', '休む', shift.id, 'pill')) :
+        '<div class="card empty-choice">' + empty('休みを連絡できるシフトはありません。') + '</div>';
+      return overlay('どのシフトを休みますか？', content, '戻る', 'home', '', last);
     }
     case 'confirm':
     case 'compose': {
@@ -207,11 +217,11 @@ function dialogContent(shifts, eligible, pending) {
   }
 }
 
-function pager(current, last, scope) {
+function pager(current, last) {
   const control = (label, target, disabled) =>
-    '<button class="quiet pill" data-action="' + scope + '-page" data-value="' + target + '"' +
+    '<button class="quiet pill" data-action="list-page" data-value="' + target + '"' +
     (disabled ? ' disabled' : '') + '>' + label + '</button>';
-  return '<nav class="pager">' + (scope === 'list' ? button('home', '閉じる', '', 'quiet pill') : '') +
+  return '<nav class="pager">' + button('home', '閉じる', '', 'quiet pill') +
     control('戻る', current - 1, current === 0) + control('次へ', current + 1, current === last) + '</nav>';
 }
 
@@ -234,7 +244,7 @@ function dashboard(groups) {
       .map(item => '<section class="card">' + render(item) + '</section>').join('');
     return '<div class="list ' + list + '"><h1 class="row" tabindex="-1">' + icon(asset) + title +
       '一覧</h1><div class="cards">' + (cards || empty(title + 'はありません。')) +
-      '</div>' + pager(index, last, 'list') + '</div>';
+      '</div>' + pager(index, last) + '</div>';
   }
   return '<h1 class="sr-only" tabindex="-1">' + name(user.id) + 'のホーム</h1>' +
     button('absence', icon('paper') + '休みを連絡する', '', 'call') +
@@ -282,7 +292,6 @@ function draw() {
   app.innerHTML = dashboard(groups) + dialogContent(shifts, eligible, pending);
   const dialog = app.querySelector('dialog');
   dialog?.showModal();
-  if (page === 'compose') fitMessageField(dialog.querySelector('textarea'));
   dialog?.querySelector('h2').focus({preventScroll:true});
 
 }
@@ -373,15 +382,9 @@ app.addEventListener('cancel', event => {
   event.target.querySelector('.dialog-close').click();
 }, true);
 
-function fitMessageField(field) {
-  field.style.height = 'auto';
-  field.style.height = field.scrollHeight + 'px';
-}
-
 app.addEventListener('input', event => {
   if (event.target.id !== 'request-message') return;
   draft = event.target.value;
-  fitMessageField(event.target);
 });
 
 app.addEventListener('submit', async event => {
