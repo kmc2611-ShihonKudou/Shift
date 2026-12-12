@@ -273,6 +273,8 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .notices .cards > .card { min-height: 126px; }
 .requests .cards > .card { min-height: calc(190px + var(--extra-row, 0px)); }
 .pager { margin-top: auto; }
+.list.shifts .pager { margin: 0 0 22px; }
+.list.shifts .cards { order: 1; }
 .pager button { flex: 1; min-width: 0; }
 .pager button:disabled { opacity: 1; }
 
