@@ -2,21 +2,7 @@
 'use strict';
 const {busy, canRequest, end, request, respond, start, status, MESSAGE_LIMIT} = shiftRelayModel;
 
-const stage = document.querySelector('.figma-stage');
-const canvas = stage.querySelector('.figma-canvas');
-function fitCanvas() {
-  const scale = Math.min(stage.clientWidth / canvas.offsetWidth, 1);
-  document.documentElement.style.setProperty('--figma-scale', scale);
-  // Transforms leave the original layout height in place.
-  stage.style.height = canvas.getBoundingClientRect().height + 'px';
-}
-const layoutObserver = new ResizeObserver(fitCanvas);
-layoutObserver.observe(canvas);
-layoutObserver.observe(stage);
-window.addEventListener('resize', fitCanvas);
-fitCanvas();
-
-// Native modal dialogs are painted in the top layer, outside the canvas transform.
+// Some embedded browsers expose a smaller visible area than 100dvh.
 const viewport = window.visualViewport;
 function updateVisibleHeight() {
   if (viewport.scale !== 1) return; // Preserve pinch zoom.
