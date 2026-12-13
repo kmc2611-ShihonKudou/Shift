@@ -10,6 +10,14 @@
   color: #000;
   background: white;
   line-height: 1.35;
+  --canvas-width: 402px;
+  --canvas-height: 874px;
+  --content-width: 360px;
+  --modal-width: 330px;
+  --modal-card-width: 309px;
+  --card-gap: 12px;
+  --section-gap: 15px;
+  --outline-height: 45px;
   --font-title: 18px;
   --font-shift-time: 24px;
   --font-body: 16px;
@@ -32,8 +40,15 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { width: 100%; overflow-x: clip; }
-body { width: 100%; max-width: 402px; margin-inline: auto; margin-block: 0; }
+html { width: 100%; min-height: 100%; overflow-x: clip; }
+.app-shell {
+  width: 100%;
+  max-width: var(--canvas-width);
+  min-height: var(--canvas-height);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 header, main { width: 100%; min-width: 0; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul { margin: 0; }
@@ -84,7 +99,7 @@ button:disabled { opacity: .55; cursor: default; }
 
 .card {
   display: grid;
-  gap: 12px;
+  gap: var(--card-gap);
   min-width: 0;
   padding: 12px 24px;
   background: white;
@@ -95,7 +110,7 @@ button:disabled { opacity: .55; cursor: default; }
 .card h2 { line-height: var(--leading-title); font-size: var(--font-title); font-weight: 600; }
 .icon { display: block; flex: none; }
 .divider { height: 0; position: relative; }
-.divider::after, .list .pager::after { content: ""; position: absolute; inset: -.5px 0 auto; height: 1px; background: url("assets/line.svg") repeat-x; }
+.divider::after { content: ""; position: absolute; inset: -.5px 0 auto; height: 1px; background: url("assets/line.svg") repeat-x; }
 .time { font-size: var(--font-shift-time); line-height: var(--leading-time); font-weight: 600; }
 .job {
   font-weight: 500;
@@ -120,7 +135,7 @@ button:disabled { opacity: .55; cursor: default; }
 .message-footer { color: var(--blue); font-weight: 500; }
 
 dialog {
-  width: min(330px, 100%);
+  width: min(var(--modal-width), 100%);
   max-width: none;
   position: fixed;
   inset-block: calc(var(--visible-top, 0px) + var(--visible-height, 100%) / 2) auto;
@@ -134,11 +149,11 @@ dialog {
   color: inherit;
 }
 dialog::backdrop { background: rgb(0 0 0 / 24%); }
-.dialog-body { display: grid; grid-template-columns: minmax(0, 309px); gap: 22px; padding: 25px 10px 24px; }
+.dialog-body { display: grid; grid-template-columns: minmax(0, var(--modal-card-width)); gap: 22px; padding: 25px 10px 24px; }
 .dialog-body h2 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: var(--font-title); line-height: var(--leading-title); font-weight: 600; text-align: center; }
 .dialog-body h2 .icon { margin-block: -1px; }
 .dialog-body h2:focus { outline: none; }
-.dialog-close { width: min(207px, 100%); height: 45px; justify-self: center; padding: 0; }
+.dialog-close { width: min(207px, 100%); height: var(--outline-height); justify-self: center; padding: 0; }
 .dialog-body .card { min-height: 110px; align-content: start; }
 .dialog-body .shift-footer { margin-right: -7px; }
 .dialog-body .shift-footer > .icon, .declined-icon { margin: 0 6px -5px 0; }
@@ -188,14 +203,14 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 /* Keep the 360:402 card-to-frame ratio. Height never affects this layout. */
 .staff main {
   width: calc(100% * 360 / 402);
-  max-width: 360px;
+  max-width: var(--content-width);
   margin-inline: auto;
   padding: 0;
 }
 .staff .home {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: var(--section-gap);
   padding-block: 19px max(31px, var(--bottom));
 }
 .call {
@@ -212,23 +227,34 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
   box-shadow: var(--shadow);
   font-size: 24px;
 }
-.home > .shifts { min-height: 159px; }
-.home > .notices { min-height: 195px; }
-.home > .requests { min-height: calc(259px + var(--extra-row, 0px)); }
+.home > .shifts { height: 159px; }
+.home > .notices { height: 195px; }
+.home > .requests { height: calc(259px + var(--extra-row, 0px)); }
 .home > .card, .cards > .card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   padding-inline: var(--card-inset);
-  gap: 12px;
+  gap: var(--card-gap);
 }
+.home > .card { flex: none; }
 .home > .card > .muted { margin-block: auto; }
+/* Keep exceptionally long staff-entered details inside their reserved row. */
+.home > .card > .row > span {
+  max-height: 24px;
+  overflow-y: auto;
+  line-height: 24px;
+}
+.home > .card > .time > span {
+  max-height: var(--leading-time);
+  line-height: var(--leading-time);
+}
 .time > span { min-width: 0; text-wrap: balance; }
 .heading, .pager {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 15px;
+  gap: var(--section-gap);
 }
 .heading {
   margin-right: -2px;
@@ -239,26 +265,28 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
   flex: none;
 }
 .heading h2 { gap: clamp(6px, 8vw - 22px, 10px); }
-.heading .pill, .message-footer .pill, .pager button { height: 45px; padding: 0; }
+.heading .pill, .message-footer .pill, .pager button { height: var(--outline-height); padding: 0; }
 .heading .pill, .message-footer .pill { font-size: var(--font-small-button); }
 .heading .pill { width: clamp(92px, 36vw - 24px, 120px); }
 .message-footer {
   align-items: center;
-  min-height: 45px;
+  min-height: var(--outline-height);
   margin: -20px -6px 0 0;
   font-weight: 500;
 }
 .message-footer .row { align-self: end; }
 .message-footer .pill { min-width: 78px; }
-.answers { gap: 15px; margin-right: -7px; align-items: center; }
+.answers { gap: var(--section-gap); margin-right: -7px; align-items: center; }
 .answers button { font-size: 20px; }
 .answers p { flex: 1; font-size: var(--font-body); line-height: 1.2; }
+/* Let the canvas reserve the footer position even on the last page. */
+.staff .listing { display: flex; flex-direction: column; flex: 1; }
 .list {
   position: relative;
   right: 2px;
   display: flex;
   flex-direction: column;
-  min-height: 768px;
+  flex: 1;
   padding-bottom: max(65px, var(--bottom));
 }
 .list h1 {
@@ -273,10 +301,12 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .shifts .cards > .card { min-height: 90px; }
 .notices .cards > .card { min-height: 126px; }
 .requests .cards > .card { min-height: calc(190px + var(--extra-row, 0px)); }
-.list .pager { position: relative; margin: 0 0 22px; }
-.list .pager::after { inset: calc(100% + 11px) var(--card-inset) auto; }
-.list .cards { order: 1; }
-.pager button { flex: 1; min-width: 0; }
+.list .pager {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: auto;
+}
+.pager button { min-width: 0; white-space: nowrap; }
 .pager button:disabled { opacity: 1; }
 
 /* Only horizontal spacing changes for narrow phones. */
@@ -288,11 +318,10 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 @media (max-width: 319px) {
   .dialog-body .card { padding-inline: 7px; }
   .staff main { width: calc(100% - 16px); }
-  .bar { padding-inline: 6px; }
-  .brand, #switch { font-size: 15px; }
-  .heading h2 { font-size: 16px; }
-  .heading .pill { width: 84px; }
-  .call { font-size: 22px; }
+  .bar { padding-inline: 0; gap: 2px; }
+  .brand { gap: 3px; }
+  .heading .pill { width: 80px; }
+  .heading { gap: 4px; }
   .answers { gap: 6px; }
   .answers button { padding-inline: 0; }
 }

@@ -152,7 +152,7 @@ function drawAdmin(now) {
 }
 
 function shiftCard(shift, action = '') {
-  return '<section class="card compact-card">' + timeRow(shift) +
+  return '<section class="card">' + timeRow(shift) +
     '<div class="shift-footer">' + jobRow(shift) + action + '</div></section>';
 }
 
@@ -208,7 +208,7 @@ function dialogContent(shifts, eligible, pending) {
         return '';
       }
       return overlay('依頼者からのメッセージ',
-        '<section class="card compact-card"><p class="note-text">' + esc(item.message) + '</p></section>',
+        '<section class="card"><p class="note-text">' + esc(item.message) + '</p></section>',
         '閉じる', 'home', 'mail');
     }
     case 'sent':
@@ -255,11 +255,15 @@ function dashboard(groups) {
   }
   return '<h1 class="sr-only" tabindex="-1">' + name(user.id) + 'のホーム</h1>' +
     button('absence', icon('paper') + '休みを連絡する', '', 'call') +
-    Object.entries(groups).map(([key, {title, asset, items, render}]) =>
-      '<section class="card ' + key + '"><div class="heading"><h2 class="row">' + icon(asset) +
-      (key === 'shifts' ? '次のシフト' : title) + '</h2>' + button('list', '一覧を開く', key, 'quiet pill') +
-      '</div><div class="divider"></div>' + (items.length ? render(items[0]) : empty(title + 'はありません。')) +
-      '</section>').join('');
+    Object.entries(groups).map(([key, group]) => homeCard(key, group)).join('');
+}
+
+function homeCard(key, {title, asset, items, render}) {
+  const heading = key === 'shifts' ? '次のシフト' : title;
+  const content = items.length ? render(items[0]) : empty(title + 'はありません。');
+  return '<section class="card ' + key + '"><div class="heading"><h2 class="row">' +
+    icon(asset) + heading + '</h2>' + button('list', '一覧を開く', key, 'quiet pill') +
+    '</div><div class="divider"></div>' + content + '</section>';
 }
 
 function draw() {
