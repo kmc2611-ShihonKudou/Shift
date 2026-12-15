@@ -250,8 +250,8 @@ function dashboard(groups) {
     const cards = items.slice(index * size, (index + 1) * size)
       .map(item => '<section class="card">' + render(item) + '</section>').join('');
     return '<div class="list ' + list + '"><h1 class="row" tabindex="-1">' + icon(asset) + title +
-      '一覧</h1><div class="cards">' + (cards || empty(title + 'はありません。')) +
-      '</div>' + pager(index, last) + '</div>';
+      '一覧</h1>' + pager(index, last) + '<div class="cards">' + (cards || empty(title + 'はありません。')) +
+      '</div></div>';
   }
   return '<h1 class="sr-only" tabindex="-1">' + name(user.id) + 'のホーム</h1>' +
     button('absence', icon('paper') + '休みを連絡する', '', 'call') +

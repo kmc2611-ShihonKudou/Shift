@@ -304,7 +304,7 @@ dialog::backdrop { background: rgb(0 0 0 / 24%); }
 .list .pager {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: auto;
+  margin-bottom: 18px;
 }
 .pager button { min-width: 0; white-space: nowrap; }
 .pager button:disabled { opacity: 1; }
