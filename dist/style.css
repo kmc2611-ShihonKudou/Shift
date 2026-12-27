@@ -56,6 +56,19 @@ header {
   background: white;
   border-bottom: 1px solid var(--border);
 }
+/* Give Safari an opaque surface at the top scroll edge. */
+@supports (-webkit-touch-callout: none) {
+  body:has(.home) header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    isolation: isolate;
+  }
+  body:has(.home) .brand {
+    position: relative;
+    top: 3px;
+  }
+}
 .bar,
 main {
   width: min(100%, 402px);
@@ -241,10 +254,6 @@ button:disabled {
 .home .time {
   font-size: max(19px, 24 * var(--u));
   line-height: calc(29 * var(--u));
-  letter-spacing: 0.012em;
-}
-.home .time.extended {
-  font-size: max(16px, 21 * var(--u));
 }
 .home .job,
 .home .state,
@@ -339,6 +348,8 @@ button:disabled {
   flex-wrap: nowrap;
 }
 .time span {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: normal;
   word-break: normal;
   white-space: normal;
@@ -564,12 +575,6 @@ textarea {
 img[src$='/prev-disabled.svg'],
 img[src$='/back.svg'] {
   transform: rotate(180deg);
-}
-.time.extended {
-  font-size: clamp(17px, 5vw, 21px);
-}
-dialog .time.extended {
-  font-size: clamp(15px, 4.7vw, 18px);
 }
 .choices {
   max-height: min(468px, max(110px, calc(var(--visible-height, 100dvh) - 200px)));

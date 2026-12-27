@@ -95,13 +95,20 @@ fs.mkdirSync(dir, { recursive: true });
       if (width === 402) {
         await p.evaluate(() =>
           document.querySelectorAll('.home .time').forEach((e, i) => {
-            e.classList.remove('extended');
+            e.lastElementChild.style.removeProperty('font-size');
             e.lastElementChild.textContent = ['12/3 10:00–17:00', '12/5 13:00–17:00', '12/4 10:00–13:00'][i];
           }),
         );
         await p.screenshot({ path: dir + phase + '-fixture.png', scale: 'css' });
       }
       if (phase === 'after') {
+        const dates = await p
+          .locator('.home .time span')
+          .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontSize));
+        assert(
+          dates.every((size) => size === dates[0]),
+          dates.join(', '),
+        );
         const u = Math.min(width / 402, 1);
         for (const [s, key, n] of [
           ['.requests', 'w', 360],

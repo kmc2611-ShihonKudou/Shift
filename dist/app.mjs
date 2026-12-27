@@ -171,12 +171,34 @@
 
   const row = (asset, label, style = '') =>
     '<span class="row ' + style + '">' + icon(asset) + '<span>' + label + '</span></span>';
-  const timeRow = (shift) =>
-    row(
-      'clock',
-      esc(dateLabel(shift)).replace('–', '&#8288;–&#8288;'),
-      dateLabel(shift).length > 17 ? 'time extended' : 'time',
-    );
+  const timeRow = (shift) => row('clock', esc(dateLabel(shift)).replace('–', '&#8288;–&#8288;'), 'time');
+
+  // Measure each label in its actual font. Preserve the row height and
+  // allow wrapping if a long overnight shift still exceeds the available space.
+  function fitDates() {
+    const labels = [...app.querySelectorAll('.time > span')];
+    for (const label of labels) {
+      label.style.removeProperty('font-size');
+      label.style.whiteSpace = 'nowrap';
+    }
+    const text = document.createRange();
+    const sizes = labels.map((label) => {
+      text.selectNodeContents(label);
+      const available = label.getBoundingClientRect().width;
+      const required = text.getBoundingClientRect().width;
+      if (!available || required <= available) return '';
+      const base = parseFloat(getComputedStyle(label).fontSize);
+      return Math.max(16, Math.floor(((base * (available - 1)) / required) * 10) / 10) + 'px';
+    });
+    labels.forEach((label, i) => {
+      label.style.removeProperty('white-space');
+      label.style.fontSize = sizes[i];
+    });
+  }
+  window.addEventListener('resize', fitDates);
+  window.addEventListener('load', () => requestAnimationFrame(fitDates));
+  document.fonts.addEventListener('loadingdone', fitDates);
+
   const jobRow = (shift) => (shift.job ? row('work', esc(shift.job), 'job') : '');
   const details = (shift) => timeRow(shift) + jobRow(shift);
 
@@ -494,6 +516,7 @@
     }
     if (user.type === 'admin') {
       drawAdmin(now);
+      fitDates();
       return;
     }
 
@@ -530,6 +553,8 @@
     app.innerHTML = dashboard(groups) + dialogContent(eligible, pending);
     const dialog = app.querySelector('dialog');
     dialog?.showModal();
+    fitDates();
+    requestAnimationFrame(fitDates);
     dialog?.querySelector('h2').focus({ preventScroll: true });
     if (page === 'choose' && selected) {
       const previous = [...dialog.querySelectorAll('.pick')].find((el) => el.dataset.value === selected);
