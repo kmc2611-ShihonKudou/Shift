@@ -182,6 +182,9 @@ button:disabled {
   box-shadow: 0 2px 8px #0f172a0f;
 }
 .home > .card { padding: 11px 15px; }
+.home > .card > .heading { min-height:45px; }
+.home > .card > .heading > button { height:45px; min-height:45px; padding-block:12px; }
+.home > .card > .home-content { display:flex; flex-direction:column; gap:12px; }
 .home > .shifts { min-height: 158px; }
 .home > .notices { min-height: 206px; }
 .home > .requests { min-height: 274px; }
