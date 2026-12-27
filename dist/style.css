@@ -70,8 +70,7 @@ button {
   flex-wrap: wrap;
 }
 .bar {
-  /* Figma's 54px already includes the status-bar area. */
-  padding-top: 54px;
+  padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: 11px;
 }
 .brand,
