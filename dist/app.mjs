@@ -481,7 +481,7 @@
 
   function homeCard(key, { title, asset, items, render }) {
     const heading = key === 'shifts' ? '次のシフト' : title;
-    const emptyLabels = { shifts: '今後のシフトはありません。', notices: '現在、お休み連絡はありません。', requests: '現在、代わりのお願いはありません。' };
+    const emptyLabels = { shifts: 'シフトはありません', notices: 'お休み連絡はありません', requests: '代わりのお願いはありません' };
     const content = items.length ? render(items[0]) : '<div class="home-empty">' + empty(emptyLabels[key]) + '</div>';
     return (
       '<section class="card ' +
@@ -491,9 +491,7 @@
       heading +
       '</h2>' +
       button('list', '一覧を見る' + icon('arrow'), key, 'quiet pill') +
-      '</div><div class="divider"></div>' +
-      content +
-      '</section>'
+      '</div><div class="divider"></div><div class="home-content">' + content + '</div></section>'
     );
   }
 
