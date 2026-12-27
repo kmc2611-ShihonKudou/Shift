@@ -28,15 +28,6 @@
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  --bottom: max(8px, env(safe-area-inset-bottom));
-  /* One design pixel at 402px. Only the home and shared brand use this scale. */
-  --u: min(100vw / 402, 1px);
-  --inset: max(env(safe-area-inset-left), env(safe-area-inset-right), 21 * var(--u));
-  --icon: calc(24 * var(--u));
-  --small-icon: calc(20 * var(--u));
-  --gap: calc(12 * var(--u));
-  --inline: calc(8 * var(--u));
-  --section: calc(16 * var(--u));
 }
 * {
   box-sizing: border-box;
@@ -79,8 +70,10 @@ button {
   flex-wrap: wrap;
 }
 .bar {
-  padding: max(12px, env(safe-area-inset-top)) var(--inset) calc(var(--gap) - 1px);
+  padding-top: max(54px, env(safe-area-inset-top));
+  padding-bottom: 11px;
 }
+.brand,
 h1,
 h2 {
   font-size: 18px;
@@ -88,17 +81,13 @@ h2 {
   line-height: 24px;
 }
 .brand {
-  gap: calc(10 * var(--u));
-  font-size: max(15px, 18 * var(--u));
-  font-weight: 600;
-  line-height: 1.2222;
+  gap: 10px;
 }
 .brand img {
   background: var(--blue);
-  width: calc(33 * var(--u));
-  height: auto;
-  padding: calc(4.5 * var(--u));
-  border-radius: var(--gap);
+  padding: 4.5px;
+  border-radius: 12px;
+  box-sizing: content-box;
 }
 main {
   padding-block: 16px calc(24px + env(safe-area-inset-bottom));
@@ -163,7 +152,10 @@ button:disabled {
 }
 .call {
   margin: auto;
+  font-size: 20px;
+  gap: 12px;
   font-weight: 700;
+  width: 224px;
   box-shadow: var(--raised);
 }
 .home,
@@ -179,10 +171,9 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.home,
 .cards,
-.admin-grid {
-  gap: 16px;
-}
+.admin-grid { gap: 16px; }
 .card {
   padding: 15px;
   border: 1px solid var(--border);
@@ -190,20 +181,14 @@ button:disabled {
   background: white;
   box-shadow: 0 2px 8px #0f172a0f;
 }
-.home > .card {
-  padding-block: 11px;
-}
-.heading button {
-  min-height: 45px;
-  width: 134px;
-  font-size: 14px;
-}
-
-.home-empty-card { min-height: 158px; }
-.home-empty-card.notices { min-height: 206px; }
-.home-empty-card.requests { min-height: 274px; }
-.home-empty-card .home-content { flex: 1; display: grid; place-items: center; min-height: 0; }
-.home-empty-card .home-empty { margin: 0; color: var(--muted); font-size: 16px; font-weight: 500; text-align: center; }
+.home > .card { padding: 11px 15px; }
+.home > .shifts { min-height: 158px; }
+.home > .notices { min-height: 206px; }
+.home > .requests { min-height: 274px; }
+.home-empty-card { display:flex; flex-direction:column; }
+.home-empty-card .home-content { flex:1; display:grid; place-items:center; min-height:0; }
+.home-empty-card .home-empty { margin:0; color:var(--muted); font-size:16px; font-weight:500; text-align:center; }
+.heading button { min-height:45px; width:134px; font-size:14px; }
 .divider {
   height: 0;
   border-top: 1px solid var(--border);
@@ -221,8 +206,6 @@ button:disabled {
   flex-wrap: nowrap;
 }
 .time span {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: normal;
   word-break: normal;
   white-space: normal;
@@ -432,10 +415,21 @@ textarea {
   .time {
     font-size: clamp(19px, 5.65vw, 22px);
   }
+  .heading button {
+    width: auto;
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  .heading h2 {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .answers,
   .actions,
   .pager {
     gap: 6px;
   }
+  .answers button,
   .actions button,
   .pager button {
     gap: 3px;
@@ -448,6 +442,12 @@ textarea {
 img[src$='/prev-disabled.svg'],
 img[src$='/back.svg'] {
   transform: rotate(180deg);
+}
+.time.extended {
+  font-size: clamp(17px, 5vw, 21px);
+}
+dialog .time.extended {
+  font-size: clamp(15px, 4.7vw, 18px);
 }
 .choices {
   max-height: min(468px, max(110px, calc(var(--visible-height, 100dvh) - 200px)));
