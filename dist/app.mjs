@@ -154,10 +154,10 @@
   const sorted = () => db.shifts.slice().sort((a, b) => start(a) - start(b));
   const empty = (label) => '<p class="muted">' + label + '</p>';
 
-  function dateLabel(shift) {
+  function dateLabel(shift, includeYear = true) {
     const [year, month, day] = shift.date.split('-').map(Number);
     return (
-      (year === new Date().getFullYear() ? '' : year + '/') +
+      (includeYear && year !== new Date().getFullYear() ? year + '/' : '') +
       month +
       '/' +
       day +
@@ -171,7 +171,8 @@
 
   const row = (asset, label, style = '') =>
     '<span class="row ' + style + '">' + icon(asset) + '<span>' + label + '</span></span>';
-  const timeRow = (shift) => row('clock', esc(dateLabel(shift)).replace('–', '&#8288;–&#8288;'), 'time');
+  const timeRow = (shift, includeYear = true) =>
+    row('clock', esc(dateLabel(shift, includeYear)).replace('–', '&#8288;–&#8288;'), 'time');
 
   // Measure each label in its actual font. Preserve the row height and
   // allow wrapping if a long overnight shift still exceeds the available space.
@@ -200,7 +201,7 @@
   document.fonts.addEventListener('loadingdone', fitDates);
 
   const jobRow = (shift) => (shift.job ? row('work', esc(shift.job), 'job') : '');
-  const details = (shift) => timeRow(shift) + jobRow(shift);
+  const details = (shift, includeYear = true) => timeRow(shift, includeYear) + jobRow(shift);
 
   function card(title, asset, content, style = '') {
     return (
@@ -337,7 +338,7 @@
           null,
           '<div class="choices">' +
             (eligible
-              .map((s) => button('choose', '<span>' + details(s) + '</span>' + icon('arrow'), s.id, 'pick'))
+              .map((s) => button('choose', '<span>' + details(s, false) + '</span>' + icon('arrow'), s.id, 'pick'))
               .join('') || empty('休みを連絡できるシフトはありません。')) +
             '</div>',
           cancel,
@@ -429,10 +430,10 @@
     );
   }
 
-  function replacementContent(item) {
+  function replacementContent(item, includeYear = true) {
     const shift = shiftOf(item);
     return (
-      details(shift) +
+      details(shift, includeYear) +
       (item.message
         ? button('read', icon('mail') + 'メッセージを読む' + icon('arrow'), item.id, 'read-message')
         : '') +
@@ -452,7 +453,7 @@
       index = Math.min(index, last);
       const cards = items
         .slice(index * size, (index + 1) * size)
-        .map((item) => '<section class="card">' + render(item) + '</section>')
+        .map((item) => '<section class="card">' + render(item, true) + '</section>')
         .join('');
       return (
         '<div class="list ' +
@@ -482,7 +483,7 @@
   function homeCard(key, { title, asset, items, render }) {
     const heading = key === 'shifts' ? '次のシフト' : title;
     const emptyLabels = { shifts: 'シフトはありません', notices: 'お休み連絡はありません', requests: '代わりのお願いはありません' };
-    const content = items.length ? render(items[0]) : '<div class="home-empty">' + empty(emptyLabels[key]) + '</div>';
+    const content = items.length ? render(items[0], false) : '<div class="home-empty">' + empty(emptyLabels[key]) + '</div>';
     const emptyClass = items.length ? '' : ' home-empty-card';
     return (
       '<section class="card ' +
@@ -528,17 +529,23 @@
       (item) => item.candidates[user.id] === 'pending' && status(item, shiftOf(item), now) === 'searching',
     );
     const groups = {
-      shifts: { title: '今後のシフト', asset: 'calendar', items: shifts, size: 5, render: details },
+      shifts: {
+        title: '今後のシフト',
+        asset: 'calendar',
+        items: shifts,
+        size: 5,
+        render: (shift, includeYear = true) => details(shift, includeYear),
+      },
       notices: {
         title: 'お休み連絡',
         asset: 'send',
         items: sent,
         size: 3,
-        render(item) {
+        render(item, includeYear = true) {
           const shift = shiftOf(item);
           const state = status(item, shift, now);
           const [asset, label] = headings[state];
-          return row(asset, label, 'state ' + state) + details(shift);
+          return row(asset, label, 'state ' + state) + details(shift, includeYear);
         },
       },
       requests: {
@@ -546,7 +553,7 @@
         asset: 'relay',
         items: pending,
         size: 2,
-        render: replacementContent,
+        render: (item, includeYear = true) => replacementContent(item, includeYear),
       },
     };
     app.className = list ? 'listing' : 'home';
