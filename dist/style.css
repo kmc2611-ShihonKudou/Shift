@@ -27,6 +27,12 @@
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --top: max(10px, env(safe-area-inset-top));
+  --bottom: max(8px, env(safe-area-inset-bottom));
+  --room: calc(var(--visible-height, 100dvh) - var(--top) - var(--bottom));
+  /* One fluid spacing unit, from the compact home to the 795px Figma content. */
+  --space: clamp(0px, (var(--room) - 612px) / 188, 1px);
 }
 * {
   box-sizing: border-box;
@@ -69,8 +75,8 @@ button {
   flex-wrap: wrap;
 }
 .bar {
-  padding-top: max(54px, env(safe-area-inset-top));
-  padding-bottom: 11px;
+  padding-top: var(--top);
+  padding-bottom: calc(6px + 5 * var(--space));
 }
 .brand,
 h1,
@@ -182,11 +188,65 @@ button:disabled {
   background: white;
   box-shadow: 0 2px 8px #0f172a0f;
 }
+.home {
+  padding-block: calc(8px + 8 * var(--space)) max(var(--bottom), min(24px, var(--room) - 787px));
+  gap: calc(8px + 8 * var(--space));
+}
 .home > .card {
-  padding-block: 11px;
+  padding-block: calc(5px + 6 * var(--space));
+  gap: calc(5px + 7 * var(--space));
+}
+.home .time {
+  line-height: calc(24px + 5 * var(--space));
+}
+.home .state {
+  padding-block: calc(6px + 2 * var(--space));
+}
+.call,
+.answers button {
+  min-height: calc(44px + 4 * var(--space));
 }
 .heading button {
-  min-height: 45px;
+  min-height: calc(44px + var(--space));
+}
+@media (max-width: 380px), (max-height: 720px) {
+  .brand img {
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .brand {
+    font-size: 16px;
+    gap: 8px;
+  }
+  .call {
+    font-size: 18px;
+    width: 204px;
+    gap: 8px;
+  }
+  .home .row > img,
+  .call img {
+    width: 20px;
+    height: 20px;
+  }
+  .time:not(.extended) {
+    font-size: clamp(19px, 5.65vw, 22px);
+  }
+  .job,
+  .state,
+  .read-message {
+    font-size: 15px;
+  }
+  main.listing {
+    padding-top: 12px;
+  }
+  .list h1 {
+    margin-bottom: 12px;
+  }
+  .list .pager {
+    padding-bottom: var(--bottom);
+  }
+}
+.heading button {
   width: 134px;
   font-size: 14px;
 }
