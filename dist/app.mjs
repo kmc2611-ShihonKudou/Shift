@@ -481,7 +481,8 @@
 
   function homeCard(key, { title, asset, items, render }) {
     const heading = key === 'shifts' ? '次のシフト' : title;
-    const content = items.length ? render(items[0]) : empty(title + 'はありません。');
+    const emptyLabels = { shifts: '今後のシフトはありません。', notices: '現在、お休み連絡はありません。', requests: '現在、代わりのお願いはありません。' };
+    const content = items.length ? render(items[0]) : '<div class="home-empty">' + empty(emptyLabels[key]) + '</div>';
     return (
       '<section class="card ' +
       key +

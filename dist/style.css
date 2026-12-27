@@ -220,6 +220,19 @@ button:disabled {
   gap: var(--gap);
   border-radius: var(--gap);
 }
+.home > .shifts { min-height: calc(158 * var(--u)); }
+.home > .notices { min-height: calc(206 * var(--u)); }
+.home > .requests { min-height: calc(274 * var(--u)); }
+.home-empty {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.25;
+}
+.home-empty p { color: inherit; }
 .home .row,
 .home button {
   gap: var(--inline);
