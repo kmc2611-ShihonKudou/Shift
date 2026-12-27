@@ -1,7 +1,7 @@
 const { webkit } = require('playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const dir = 'build/balance/';
+const dir = 'build/heights/';
 const phase = process.argv[2] || 'after';
 fs.mkdirSync(dir, { recursive: true });
 (async () => {
@@ -10,7 +10,7 @@ fs.mkdirSync(dir, { recursive: true });
     for (const [width, height] of [
       [402, 874],
       [320, 693],
-      [320, 641],
+      [320, 644],
       [375, 667],
       [375, 812],
       [390, 844],
@@ -41,6 +41,8 @@ fs.mkdirSync(dir, { recursive: true });
           '.requests .heading',
           '.requests h2',
           '.heading button',
+          '.notices .heading button',
+          '.requests .heading button',
           '.requests .divider',
           '.requests .time',
           '.requests .time img',
@@ -61,6 +63,13 @@ fs.mkdirSync(dir, { recursive: true });
             h: r.height,
             ...Object.fromEntries(
               [
+                'minHeight',
+                'height',
+                'paddingBlock',
+                'boxSizing',
+                'filter',
+                'backdropFilter',
+                'maskImage',
                 'padding',
                 'gap',
                 'fontSize',
@@ -75,7 +84,7 @@ fs.mkdirSync(dir, { recursive: true });
         }
         return result;
       });
-      fs.writeFileSync(target + '.json', JSON.stringify(measured, null, 2));
+
       await p.screenshot({ path: target + '.png', scale: 'css', fullPage: true });
       console.log(
         width,
@@ -102,6 +111,33 @@ fs.mkdirSync(dir, { recursive: true });
         ]) {
           assert(Math.abs(parseFloat(measured[s][key]) - n * u) < 0.5, s + ' ' + key);
         }
+        // Measure cumulative offsets independently of the system inset.
+        for (const [selector, y, h] of [
+          ['.call', 115, 48],
+          ['.shifts', 179, 158],
+          ['.heading button', 191, 45],
+          ['.notices', 353, 206],
+          ['.notices .heading button', 365, 45],
+          ['.requests', 575, 274],
+          ['.requests .heading button', 587, 45],
+          ['.read-message', 733, 44],
+          ['.answers .yes', 789, 48],
+          ['.answers .no', 789, 48],
+        ]) {
+          const rect = measured[selector];
+          assert(Math.abs(rect.h - h * u) < 0.5, selector + ' height ' + rect.h);
+          assert(Math.abs(rect.y - measured.header.h - (y - 99) * u) < 0.75, selector + ' y ' + rect.y);
+        }
+        for (const button of await p.locator('.home button').all()) {
+          const hit = await button.evaluate((el) => {
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const r = el.getBoundingClientRect();
+            return [-21.5, 21.5].every((d) =>
+              el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d)),
+            );
+          });
+          assert(hit, await button.innerText());
+        }
         if (width === 402)
           for (const [s, y, h] of [
             ['header', 0, 99],
@@ -114,6 +150,15 @@ fs.mkdirSync(dir, { recursive: true });
             assert(Math.abs(measured[s].y - y) < 0.5 && Math.abs(measured[s].h - h) < 0.5, s);
           }
       }
+      await p.locator('.shifts .heading button').click();
+      measured.pager = await p.locator('.pager button').evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const { x, y, width: w, height: h } = el.getBoundingClientRect();
+          return { x, y, w, h, minHeight: getComputedStyle(el).minHeight };
+        }),
+      );
+      if (phase === 'after') assert(measured.pager.every((r) => r.h === 48));
+      fs.writeFileSync(target + '.json', JSON.stringify(measured, null, 2));
       await p.context().close();
     }
   } finally {

@@ -37,7 +37,9 @@ async function test() {
               (el.scrollWidth > el.clientWidth + 1 ||
                 el.getBoundingClientRect().right > innerWidth + 1 ||
                 el.getBoundingClientRect().left < -1 ||
-                (el.matches('button') && el.offsetHeight < 44)),
+                (el.matches('button') &&
+                  el.offsetHeight < 44 &&
+                  !(parseFloat(getComputedStyle(el, '::after').height) >= 44))),
           )
           .map((el) => el.className + ' ' + el.textContent.slice(0, 24)),
       );

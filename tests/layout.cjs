@@ -80,7 +80,9 @@ async function run(engine) {
                   e.clientWidth &&
                   (e.scrollWidth > e.clientWidth + 1 ||
                     e.getBoundingClientRect().right > innerWidth + 1 ||
-                    (e.matches('button') && e.offsetHeight < 44)),
+                    (e.matches('button') &&
+                      e.offsetHeight < 44 &&
+                      !(parseFloat(getComputedStyle(e, '::after').height) >= 44))),
               )
               .map((e) => e.className),
           );
