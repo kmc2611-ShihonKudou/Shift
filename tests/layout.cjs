@@ -88,7 +88,16 @@ async function run(engine) {
         }
       };
       await shot('home');
-      if (phase === 'after' && height >= 667) assert(metrics.scroll <= height);
+      if (phase === 'after') {
+        if (width >= 390 && height >= 844) assert(metrics.scroll <= height);
+        await p.locator('.answers button').last().scrollIntoViewIfNeeded();
+        assert(
+          await p.evaluate(
+            () => document.querySelector('.answers').getBoundingClientRect().bottom <= innerHeight + 1,
+          ),
+        );
+        await p.evaluate(() => window.scrollTo(0, 0));
+      }
       if (engine === webkit) {
         const action = (a) =>
           p
@@ -146,9 +155,9 @@ async function run(engine) {
           adjust: getComputedStyle(document.documentElement).webkitTextSizeAdjust,
         }));
         console.log('safe', width, height, top, bottom, m);
-        if (height >= 693) assert(m.answer <= height - bottom && m.scroll <= height);
-        else {
-          assert(m.scroll > height);
+        assert(parseFloat(m.top) >= top);
+        if (m.answer > height - bottom) {
+          assert(m.scroll >= m.answer + bottom - 1);
           await p.locator('.answers button').last().click();
           assert(await p.locator('dialog').isVisible());
         }

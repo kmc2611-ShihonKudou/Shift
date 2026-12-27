@@ -28,11 +28,15 @@
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  --top: max(10px, env(safe-area-inset-top));
   --bottom: max(8px, env(safe-area-inset-bottom));
-  --room: calc(var(--visible-height, 100dvh) - var(--top) - var(--bottom));
-  /* One fluid spacing unit, from the compact home to the 795px Figma content. */
-  --space: clamp(0px, (var(--room) - 612px) / 188, 1px);
+  /* One design pixel at 402px. Only the home and shared brand use this scale. */
+  --u: min(100vw / 402, 1px);
+  --inset: max(env(safe-area-inset-left), env(safe-area-inset-right), 21 * var(--u));
+  --icon: calc(24 * var(--u));
+  --small-icon: calc(20 * var(--u));
+  --gap: calc(12 * var(--u));
+  --inline: calc(8 * var(--u));
+  --section: calc(16 * var(--u));
 }
 * {
   box-sizing: border-box;
@@ -75,10 +79,20 @@ button {
   flex-wrap: wrap;
 }
 .bar {
-  padding-top: var(--top);
-  padding-bottom: calc(6px + 5 * var(--space));
+  padding: max(12px, env(safe-area-inset-top)) var(--inset) calc(var(--gap) - 1px);
 }
-.brand,
+/* The prototype reserves space for the status bar. When browser chrome
+   consumes that space, only the header's empty top band can give way. */
+body:has(.home) .bar {
+  /* Account for the six tap targets that stop shrinking at 44px. */
+  --tap-extra: calc(
+    3 * max(0px, 44px - 45 * var(--u)) + 2 * max(0px, 44px - 48 * var(--u)) + 44px - 44 * var(--u)
+  );
+  padding-top: max(
+    env(safe-area-inset-top),
+    clamp(12px, 100svh - 820 * var(--u) - var(--tap-extra), 54 * var(--u))
+  );
+}
 h1,
 h2 {
   font-size: 18px;
@@ -86,13 +100,17 @@ h2 {
   line-height: 24px;
 }
 .brand {
-  gap: 10px;
+  gap: calc(10 * var(--u));
+  font-size: max(15px, 18 * var(--u));
+  font-weight: 600;
+  line-height: 1.2222;
 }
 .brand img {
   background: var(--blue);
-  padding: 4.5px;
-  border-radius: 12px;
-  box-sizing: content-box;
+  width: calc(33 * var(--u));
+  height: auto;
+  padding: calc(4.5 * var(--u));
+  border-radius: var(--gap);
 }
 main {
   padding-block: 16px calc(24px + env(safe-area-inset-bottom));
@@ -157,10 +175,7 @@ button:disabled {
 }
 .call {
   margin: auto;
-  font-size: 20px;
-  gap: 12px;
   font-weight: 700;
-  width: 224px;
   box-shadow: var(--raised);
 }
 .home,
@@ -176,7 +191,6 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.home,
 .cards,
 .admin-grid {
   gap: 16px;
@@ -188,54 +202,102 @@ button:disabled {
   background: white;
   box-shadow: 0 2px 8px #0f172a0f;
 }
+/* Figma draws the 1px stroke inside the card's padding. */
 .home {
-  padding-block: calc(8px + 8 * var(--space)) max(var(--bottom), min(24px, var(--room) - 787px));
-  gap: calc(8px + 8 * var(--space));
+  padding: var(--section) var(--inset) max(var(--section), env(safe-area-inset-bottom));
+  gap: var(--section);
 }
 .home > .card {
-  padding-block: calc(5px + 6 * var(--space));
-  gap: calc(5px + 7 * var(--space));
+  padding: calc(var(--gap) - 1px) calc(var(--section) - 1px);
+  gap: var(--gap);
+  border-radius: var(--gap);
+}
+.home .row,
+.home button {
+  gap: var(--inline);
+}
+.home .row {
+  min-height: var(--icon);
+}
+.home .row img,
+.home .call img {
+  width: var(--icon);
+}
+.home .state img,
+.home .answers img,
+.home .read-message img:first-child {
+  width: var(--small-icon);
+}
+.home .heading button img,
+.home .read-message img:last-child {
+  width: var(--section);
+}
+.home .heading {
+  gap: calc(20 * var(--u));
+}
+.home h2 {
+  font-size: max(15px, 18 * var(--u));
+  line-height: 1.2222;
+  font-weight: 600;
+}
+.home .shifts h2 {
+  font-weight: 700;
 }
 .home .time {
-  line-height: calc(24px + 5 * var(--space));
+  font-size: max(19px, 24 * var(--u));
+  line-height: calc(29 * var(--u));
+  letter-spacing: 0.012em;
 }
-.home .state {
-  padding-block: calc(6px + 2 * var(--space));
+.home .time.extended {
+  font-size: max(16px, 21 * var(--u));
 }
-.call,
-.answers button {
-  min-height: calc(44px + 4 * var(--space));
+.home .job,
+.home .state,
+.home .read-message,
+.home .answers button {
+  font-size: max(14px, 16 * var(--u));
+  line-height: 1.1875;
 }
-.heading button {
-  min-height: calc(44px + var(--space));
+.home .state,
+.home .read-message {
+  padding: var(--inline) var(--gap);
+  border-radius: var(--inline);
+}
+.home .read-message {
+  min-height: 44px;
+  padding-block: var(--gap);
+}
+.home .call,
+.home .answers button {
+  min-height: max(44px, 48 * var(--u));
+}
+.home .call {
+  width: calc(224 * var(--u));
+  font-size: max(16px, 20 * var(--u));
+  gap: var(--gap);
+  line-height: 1.2;
+  border: 0;
+  padding: var(--gap) min(24 * var(--u), 50 * var(--u) - 26px);
+  border-radius: calc(32 * var(--u));
+}
+.home .heading button {
+  width: calc(134 * var(--u));
+  min-height: max(44px, 45 * var(--u));
+  font-size: max(12px, 14 * var(--u));
+  line-height: 1.2143;
+}
+.home .answers {
+  gap: var(--gap);
+}
+.home .answers button,
+.home .heading button {
+  padding: var(--gap) min(18 * var(--u), 36 * var(--u) - 18px);
+  border-radius: calc(34 * var(--u));
+}
+.home .answers .no {
+  box-shadow: 0 2px 4px #0f172a33;
 }
 @media (max-width: 380px), (max-height: 720px) {
-  .brand img {
-    padding: 3px;
-    border-radius: 10px;
-  }
-  .brand {
-    font-size: 16px;
-    gap: 8px;
-  }
-  .call {
-    font-size: 18px;
-    width: 204px;
-    gap: 8px;
-  }
-  .home .row > img,
-  .call img {
-    width: 20px;
-    height: 20px;
-  }
-  .time:not(.extended) {
-    font-size: clamp(19px, 5.65vw, 22px);
-  }
-  .job,
-  .state,
-  .read-message {
-    font-size: 15px;
-  }
   main.listing {
     padding-top: 12px;
   }
@@ -245,10 +307,6 @@ button:disabled {
   .list .pager {
     padding-bottom: var(--bottom);
   }
-}
-.heading button {
-  width: 134px;
-  font-size: 14px;
 }
 .divider {
   height: 0;
@@ -476,21 +534,10 @@ textarea {
   .time {
     font-size: clamp(19px, 5.65vw, 22px);
   }
-  .heading button {
-    width: auto;
-    padding-inline: 8px;
-    gap: 3px;
-  }
-  .heading h2 {
-    font-size: 16px;
-    gap: 4px;
-  }
-  .answers,
   .actions,
   .pager {
     gap: 6px;
   }
-  .answers button,
   .actions button,
   .pager button {
     gap: 3px;
