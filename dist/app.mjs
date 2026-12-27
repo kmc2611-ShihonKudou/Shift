@@ -483,9 +483,10 @@
     const heading = key === 'shifts' ? '次のシフト' : title;
     const emptyLabels = { shifts: 'シフトはありません', notices: 'お休み連絡はありません', requests: '代わりのお願いはありません' };
     const content = items.length ? render(items[0]) : '<div class="home-empty">' + empty(emptyLabels[key]) + '</div>';
+    const emptyClass = items.length ? '' : ' home-empty-card';
     return (
       '<section class="card ' +
-      key +
+      key + emptyClass +
       '"><div class="heading"><h2 class="row">' +
       icon(asset) +
       heading +
