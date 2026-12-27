@@ -1,0 +1,12 @@
+{
+  "name": "shift-relay",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 5173 --bind 127.0.0.1 --directory dist",
+    "build": "node --check dist/model.mjs && node --check dist/app.mjs && node -e \"require('node:fs').cpSync('dist','build',{recursive:true})\"",
+    "test": "node tests/flow.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
