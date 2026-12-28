@@ -4,19 +4,42 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>シフトリレー</title>
-    <link rel="stylesheet" href="style.css?v=relay-13" />
+    <link rel="stylesheet" href="style.css?v=staff-2" />
     <script defer src="model.mjs"></script>
-    <script defer src="app.mjs?v=relay-11"></script>
+    <script defer src="app.mjs?v=staff-2"></script>
     <script defer src="debug.mjs?v=diag-1"></script>
   </head>
   <body class="app-shell">
     <header>
       <div class="bar">
         <div class="brand"><img src="assets/ui/brand.svg" alt="" />シフトリレー</div>
+        <button id="profile-trigger" class="profile-trigger" type="button" aria-label="プロフィールを開く" aria-haspopup="dialog" aria-expanded="false" hidden>
+          <span id="profile-initial" class="profile-avatar" aria-hidden="true"></span>
+        </button>
         <button id="switch" class="quiet" hidden>利用者を切り替え</button>
       </div>
     </header>
+    <nav id="staff-nav" class="staff-nav" aria-label="スタッフメニュー" hidden>
+      <button class="staff-tab" type="button" data-staff-view="home">ホーム</button>
+      <button class="staff-tab" type="button" data-staff-view="shifts">シフト一覧</button>
+      <button class="staff-tab" type="button" data-staff-view="notices">お休み連絡</button>
+      <button class="staff-tab" type="button" data-staff-view="requests">代役依頼</button>
+    </nav>
     <main id="app"></main>
+    <div id="profile-overlay" class="profile-overlay" hidden>
+      <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <h2 id="profile-title">プロフィール</h2>
+        <button id="profile-close" class="profile-close" type="button" aria-label="閉じる">×</button>
+        <div class="profile-divider" aria-hidden="true"></div>
+        <div class="profile-identity">
+          <span class="profile-avatar profile-avatar-large" aria-hidden="true"><span id="profile-dialog-initial"></span></span>
+          <strong id="profile-name"></strong>
+          <span id="profile-role" class="profile-role">スタッフ</span>
+        </div>
+        <div class="profile-email-label">メールアドレス</div>
+        <div id="profile-email" class="profile-email">未登録</div>
+      </section>
+    </div>
     <div id="message" role="status"></div>
   </body>
 </html>

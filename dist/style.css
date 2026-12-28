@@ -44,6 +44,7 @@ dialog {
   display: none !important;
 }
 header {
+  position: relative;
   background: white;
   border-bottom: 1px solid var(--border);
 }
@@ -70,8 +71,83 @@ button {
   flex-wrap: wrap;
 }
 .bar {
+  position: relative;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: 11px;
+}
+.profile-trigger {
+  position: absolute;
+  top: max(0px, calc(env(safe-area-inset-top, 0px) - 5px));
+  right: 17px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #b6d7f4;
+  border-radius: 50%;
+  background: #eaf4ff;
+  color: var(--link);
+  font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 25px;
+}
+.profile-trigger .profile-avatar {
+  margin: auto;
+}
+.staff-nav {
+  display: grid;
+  grid-template-columns: 80fr 106fr 104fr 88fr;
+  width: min(100%, 402px);
+  height: 52px;
+  margin-inline: auto;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--border);
+  background: white;
+}
+.staff-tab {
+  position: relative;
+  min-width: 0;
+  min-height: 51px;
+  height: 51px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.staff-tab[aria-current='page'] {
+  color: var(--main);
+}
+.staff-tab[aria-current='page']::after {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  left: 6px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--main);
+  content: '';
+}
+.staff-nav[hidden] {
+  display: none;
 }
 .brand,
 h1,
@@ -91,6 +167,9 @@ h2 {
 }
 main {
   padding-block: 16px calc(24px + env(safe-area-inset-bottom));
+}
+.staff #app.home {
+  padding-bottom: calc(21px + env(safe-area-inset-bottom, 0px));
 }
 img {
   display: block;
@@ -171,7 +250,7 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.home,
+.home { gap: 12px; }
 .cards,
 .admin-grid { gap: 16px; }
 .card {
@@ -181,13 +260,18 @@ button:disabled {
   background: white;
   box-shadow: 0 2px 8px #0f172a0f;
 }
-.home > .card { padding: 11px 15px; }
+.home > .card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 15px;
+}
 .home > .card > .heading { min-height:45px; }
 .home > .card > .heading > button { height:45px; min-height:45px; padding-block:12px; }
-.home > .card > .home-content { display:flex; flex-direction:column; gap:12px; }
-.home > .shifts { min-height: 158px; }
-.home > .notices { min-height: 206px; }
-.home > .requests { min-height: 274px; }
+.home > .card > .home-content { display:flex; flex-direction:column; gap:9px; }
+.home > .shifts { min-height: 149px; }
+.home > .notices { min-height: 194px; }
+.home > .requests { min-height: 259px; }
 .home-empty-card { display:flex; flex-direction:column; }
 .home > .card.home-empty-card > .home-content { flex:1; display:grid; place-items:center; min-height:0; }
 .home-empty-card .home-empty { margin:0; color:var(--muted); font-size:16px; font-weight:500; text-align:center; }
@@ -236,6 +320,7 @@ textarea::placeholder {
 }
 .read-message {
   min-height: 44px;
+  padding: 12px;
   background: #e3f8ff;
   color: var(--link);
   box-shadow: none;
@@ -272,8 +357,139 @@ button.yes {
 .answers .yes {
   box-shadow: var(--raised);
 }
+.profile-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: #0f172a52;
+}
+.profile-dialog {
+  position: relative;
+  width: min(324px, 100%);
+  height: 222px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 8px 24px #0f172a26;
+}
+.profile-dialog h2 {
+  position: absolute;
+  top: 15px;
+  left: 18px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+.profile-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+.profile-divider {
+  position: absolute;
+  top: 58px;
+  right: 20px;
+  left: 18px;
+  height: 1px;
+  background: var(--border);
+}
+.profile-identity {
+  position: absolute;
+  top: 76px;
+  right: 20px;
+  left: 14px;
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 12px;
+}
+.profile-identity strong {
+  position: relative;
+  top: -2px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-avatar-large {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+.profile-avatar-large::before {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #b6d7f4;
+  border-radius: 50%;
+  background: #eaf4ff;
+  content: '';
+}
+.profile-avatar-large > span {
+  position: relative;
+  z-index: 1;
+}
+.profile-role {
+  display: grid;
+  flex: none;
+  width: 84px;
+  height: 28px;
+  place-items: center;
+  padding-inline: 0;
+  border-radius: 8px;
+  background: #eaf4ff;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 21px;
+}
+.profile-email-label,
+.profile-email {
+  position: absolute;
+  left: 18px;
+}
+.profile-email-label {
+  top: 144px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+.profile-email {
+  top: 172px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.profile-overlay[hidden] {
+  display: none;
+}
 .listing {
-  padding-top: 24px;
+  padding-top: 16px;
   padding-bottom: 0;
 }
 .list h1 {

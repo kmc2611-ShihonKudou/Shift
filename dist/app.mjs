@@ -18,6 +18,10 @@
 
   const app = document.querySelector('#app');
   const switchButton = document.querySelector('#switch');
+  const profileTrigger = document.querySelector('#profile-trigger');
+  const profileOverlay = document.querySelector('#profile-overlay');
+  const profileClose = document.querySelector('#profile-close');
+  const staffNav = document.querySelector('#staff-nav');
   const message = document.querySelector('#message');
   const key = 'shift-relay-v1';
   const tomorrow = new Date();
@@ -139,6 +143,29 @@
       ? person.name + '（' + person.id + '）'
       : person.name;
   const name = (id) => esc(staffName(id));
+  function syncStaffChrome() {
+    const isStaff = user?.type === 'person';
+    profileTrigger.hidden = !isStaff;
+    staffNav.hidden = !isStaff;
+    if (!isStaff) {
+      profileOverlay.hidden = true;
+      profileTrigger.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const currentName = staffName(user.id);
+    const initial = currentName.trim().split(/[\s\u3000]+/)[0]?.slice(0, 1) ?? '';
+    document.querySelector('#profile-initial').textContent = initial;
+    document.querySelector('#profile-dialog-initial').textContent = initial;
+    document.querySelector('#profile-name').textContent = currentName;
+    document.querySelector('#profile-role').textContent = 'スタッフ';
+    document.querySelector('#profile-email').textContent = '未登録';
+    profileTrigger.setAttribute('aria-label', 'プロフィールを開く：' + currentName);
+    const activeView = list || 'home';
+    staffNav.querySelectorAll('[data-staff-view]').forEach((tab) => {
+      if (tab.dataset.staffView === activeView) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+  }
   const icon = (id) => '<img class="icon" src="assets/ui/' + id + '.svg" alt="">';
   const button = (action, label, value = '', style = 'quiet') =>
     '<button type="button" class="' +
@@ -500,6 +527,7 @@
   function draw() {
     const now = Date.now();
     displayedState = timeState(now);
+    syncStaffChrome();
     switchButton.hidden = !testing || !user;
     document.body.classList.toggle('staff', user?.type === 'person');
     switchButton.title = user ? staffName(user.id) + ' ／ 利用者を切り替え' : '';
@@ -605,6 +633,41 @@
     draft = '';
     page = 'home';
     selected = '';
+    flash('');
+    navigate();
+  });
+
+  profileTrigger.addEventListener('click', () => {
+    if (profileTrigger.hidden) return;
+    profileOverlay.hidden = false;
+    profileTrigger.setAttribute('aria-expanded', 'true');
+    profileClose.focus();
+  });
+
+  function closeProfile() {
+    if (profileOverlay.hidden) return;
+    profileOverlay.hidden = true;
+    profileTrigger.setAttribute('aria-expanded', 'false');
+    profileTrigger.focus({ preventScroll: true });
+  }
+  profileClose.addEventListener('click', closeProfile);
+  profileOverlay.addEventListener('click', (event) => {
+    if (event.target === profileOverlay) closeProfile();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeProfile();
+  });
+
+  staffNav.addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-staff-view]');
+    if (!tab || user?.type !== 'person') return;
+    const view = tab.dataset.staffView;
+    list = view === 'home' ? '' : view;
+    index = 0;
+    page = 'home';
+    selected = '';
+    draft = '';
+    returnFocus = null;
     flash('');
     navigate();
   });
