@@ -157,12 +157,17 @@ h2 {
   line-height: 24px;
 }
 .brand {
-  gap: 10px;
+  height: 33px;
+  gap: 8.5px;
+  font-size: 15.3px;
+  line-height: 20.4px;
 }
 .brand img {
+  width: 20.4px;
+  height: 20.4px;
   background: var(--blue);
-  padding: 4.5px;
-  border-radius: 12px;
+  padding: 3.8px;
+  border-radius: 10.2px;
   box-sizing: content-box;
 }
 main {
